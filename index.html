@@ -29,7 +29,7 @@ body.playing .hud{display:block}
 #posB{left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
 #posB b{font-size:64px;color:var(--yel)}#posB span{font-size:26px;font-weight:800}#posB i{font-style:normal;font-size:22px;font-weight:800;margin-left:6px;color:#7dff8a}
 #timeB{left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));text-align:center}
-#timeB b{font-size:70px}#timeB.low b{color:#ff4b4b}#timeB span{display:block;font-size:15px;font-weight:700;opacity:.9}
+#rivB{left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 104px);text-align:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}#timeB b{font-size:70px}#timeB.low b{color:#ff4b4b}#timeB span{display:block;font-size:15px;font-weight:700;opacity:.9}
 #spdB{right:max(12px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 30px);width:230px;height:230px}
 #spdB canvas{position:absolute;inset:0;width:100%;height:100%}
 #gearN{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);font-size:104px;font-weight:800;line-height:1;color:var(--yel);text-shadow:0 3px 0 #000,0 0 18px #000a}
@@ -118,6 +118,7 @@ body.touch #posB b{font-size:46px}body.touch #posB span{font-size:20px}body.touc
 <canvas id="gl"></canvas>
 <div id="load">Warming up the engines…</div>
 <div class="hud" id="timeB"><small>TIME</small><b id="tleft">0</b><span id="stg"></span></div>
+<div class="hud" id="rivB"></div>
 <div class="hud" id="spdB"><canvas id="tachC" width="460" height="460"></canvas><div id="gearN"><small>GEAR</small><span id="gear">1</span></div><div id="spdN"><b id="kmh">0</b><small>KM/H</small></div></div>
 <div class="hud" id="note"></div>
 <div class="hud" id="msg"></div>
@@ -669,6 +670,24 @@ function step(dt,inp){
 // Rival traffic is a "ghost train": every car drives the same pace profile (a fixed fraction of the safe corner speed), offset in
 // time from the one ahead. Cars slow for corners and speed up on straights exactly like the player's own profile, but because they
 // all follow the same timetable they can never catch each other up, so the field stays spread out in single file.
+// ---------- rival: a translucent chase car on its own pace timetable. Catch it for a time bonus (once per section). ----------
+const RIV={s:0,v:0,mesh:null,tag:null,ahead:true,fin:false,passed:[]};
+function rivalInit(){
+  if(RIV.mesh){aiGrp.remove(RIV.mesh,RIV.tag)}
+  const id=CARS[(CARS.indexOf(carDef)+1)%CARS.length].id;RIV.mesh=makeCar(id);
+  RIV.mesh.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.62}});
+  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#d7192a';x.fillRect(0,0,256,64);x.fillStyle='#fff';x.font='800 44px "Barlow Condensed",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('RIVAL',128,34);
+  RIV.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));RIV.tag.renderOrder=9;
+  aiGrp.add(RIV.mesh,RIV.tag);Object.assign(RIV,{s:START_S+22,v:0,ahead:true,fin:false,passed:[]})}
+function rivalUpdate(dt){if(!RIV.mesh||RIV.fin)return;
+  const i=Math.min(N-2,Math.max(0,Math.floor(RIV.s/ds))),g=RIV.s-C.s,k=.84-clamp(g-60,0,300)*.0009+clamp(-g-25,0,200)*.0005,vt=PROF[i+1]*k;
+  RIV.v=vt<RIV.v?vt:Math.min(vt,RIV.v+4.5*dt);RIV.s+=RIV.v*dt;if(RIV.s>=FIN_S){RIV.s=FIN_S;RIV.fin=true;RIV.v=0}
+  const g2=RIV.s-C.s;
+  if(RIV.ahead&&g2<-3){RIV.ahead=false;if(!RIV.passed[cpDone]){RIV.passed[cpDone]=1;tl+=3;flash('PASSED THE RIVAL<br><small>+3 SECONDS</small>',1100,'y');if(ac){beep(700,.08);setTimeout(()=>beep(1100,.1),90)}}}
+  else if(!RIV.ahead&&g2>8)RIV.ahead=true}
+function rivalPose(dt){if(!RIV.mesh)return;const p=pathAt(RIV.s),H=Math.atan2(p.tx,-p.tz),ln=-1.1,x=p.x-p.tz*ln,z=p.z+p.tx*ln,gr=(pathAt(RIV.s+3).y-pathAt(RIV.s-3).y)/6;
+  placeMesh(RIV.mesh,x,p.y,z,H,-Math.atan(gr),0,RIV.v*dt/.33,0);
+  const d=Math.hypot(x-cam.position.x,z-cam.position.z);RIV.tag.position.set(x,p.y+2.4,z);const sc=clamp(d/28,1,6);RIV.tag.scale.set(3.2*sc,.8*sc,1)}
 function placeMesh(m,x,y,z,H,pitch,roll,spin,steer){m.position.set(x,y,z);m.rotation.set(0,0,0);m.rotateY(-H);m.rotateX(-pitch);m.rotateZ(roll);m.userData.spins.forEach(s=>s.rotation.x-=spin);m.userData.fronts.forEach(f=>f.rotation.y=-steer)}
 
 // ================= flow =================
@@ -688,11 +707,11 @@ function restartStage(){PAUSED=false;ga('restart_stage',gaStage());GS.timers.len
 function quitToTitle(){PAUSED=false;if(GS.mode==='run'||GS.mode==='count')ga('quit_stage',gaStage());GS.timers.length=0;document.body.classList.remove('playing');$('#msg').style.opacity=0;$('#banner').style.display='none';$('#skip').style.display='none';title()}
 function setupGrid(){const s=START_S-3,p=pathAt(s);Object.assign(C,{x:p.x,z:p.z,y:p.y,H:Math.atan2(p.tx,-p.tz),vx:0,vz:0,w:0,steer:0,idx:p.k,vy:0,air:false,pitch:0,roll:0,thr:0});track();camYaw=C.H}
 function startStage(quick){GS.mode='load';showCard(`<div class="in"><h2>HANDBRAKE HERO</h2><h1>Loading…</h1></div>`);
-  setTimeout(()=>{buildStage();setupGrid();ensureChunks(C.x,C.z,99,3);
+  setTimeout(()=>{buildStage();setupGrid();ensureChunks(C.x,C.z,99,3);rivalInit();
     rt=0;cpDone=0;finT=0;tl=SECT[0];GS.drift=0;curSplits=[];pbSplits=null;try{pbSplits=JSON.parse(store.get('r90-splits-'+ST.id)||'null')}catch(e){}
     GS.mode='intro';const begin=()=>{ga('level_start',Object.assign(gaStage(),{car:store.get('r90-car')||'imp',assist:LV}));hideCard();GS.mode='count';countdown=quick?2.6:3.4;document.body.classList.add('playing');audioStart();if(ac&&ac.state==='suspended')ac.resume()};
     if(quick){begin();return}
-    showCard(`<div class="in"><h2>ONE STAGE · ${(ST.len/1000).toFixed(1)} KM · ${SL.length} LANDSCAPES</h2><h1>${ST.name}</h1><p>No laps, no rivals: race the clock from checkpoint to checkpoint. Each checkpoint adds time and the landscape changes behind it: ${SL.map(s=>s.d.name[0]+s.d.name.slice(1).toLowerCase()).join(', then ')}.</p><canvas class="map" id="mapC" width="560" height="220"></canvas><p style="margin:0 0 6px">You start with <b>${Math.round(tl)} seconds</b>. Reach the finish before the clock hits zero.</p>${aidHTML()}<div class="row"><button class="go" id="go">Start</button></div><div class="keys tonly">Drag the left side to steer · BRAKE slows · SLIDE flicks the tail round hairpins · gas is automatic</div></div>`);
+    showCard(`<div class="in"><h2>ONE STAGE · ${(ST.len/1000).toFixed(1)} KM · ${SL.length} LANDSCAPES</h2><h1>${ST.name}</h1><p>No laps: chase the rival car and race the clock from checkpoint to checkpoint. Each checkpoint adds time and the landscape changes behind it: ${SL.map(s=>s.d.name[0]+s.d.name.slice(1).toLowerCase()).join(', then ')}.</p><canvas class="map" id="mapC" width="560" height="220"></canvas><p style="margin:0 0 6px">You start with <b>${Math.round(tl)} seconds</b>. Reach the finish before the clock hits zero.</p>${aidHTML()}<div class="row"><button class="go" id="go">Start</button></div><div class="keys tonly">Drag the left side to steer · BRAKE slows · SLIDE flicks the tail round hairpins · gas is automatic</div></div>`);
     bindAids(card);drawMap($('#mapC'));$('#go').onclick=begin;$('#go').focus()},30)}
 const ord=n=>{const m=n%100;if(m>=11&&m<=13)return'th';return['th','st','nd','rd'][n%10]||'th'};
 function drawMap(c){if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height,G0=GRID0/ds,Lp=Math.round(ST.len/ds);let a=1e9,b=-1e9,c1=1e9,d=-1e9;
@@ -710,7 +729,7 @@ function note(){const i=C.idx;let best=0,bi=0;for(let j=0;j<70&&i+j<N;j++){const
   if(best>1/70){const R=1/best,right=KC[i+bi]>0,d=Math.round(bi*ds/10)*10,t=R<19?'HAIRPIN':R<35?'TIGHT':R<70?'MEDIUM':'';if(t){const sp=Math.hypot(C.vx,C.vz),dm=bi*ds,now=R<19&&dm<clamp(sp*.9,14,45)&&!C.hb;el.textContent=now?(right?'▶ ':'◀ ')+'SLIDE NOW!':(right?'▶ ':'◀ ')+t+' '+(right?'RIGHT':'LEFT')+' · '+d+' m';el.className=now?'hud on slide':'hud on';return}}el.className='hud'}
 function finishStage(){const t=rt,{isBest,b,md}=recordBest(t);ga('level_end',Object.assign(gaStage(),{success:true,stage_time:Math.round(t*100)/100,time_left:Math.round(tl*10)/10,new_best:isBest}));
   GS.mode='fin';finT=0;flash('FINISH',2400,'y');
-  after(3.2,()=>{GS.mode='results';document.body.classList.remove('playing');showCard(`<div class="in"><h2>STAGE COMPLETE</h2><h1>${fmt(t)}</h1><table><tr><td>Time left on the clock</td><td>${Math.max(0,tl).toFixed(1)} s</td></tr>${GS.drift>0?`<tr><td>Drift bonus</td><td>+${GS.drift.toFixed(1)} s</td></tr>`:''}${medalRows(md)}<tr><td>Best time</td><td>${fmt(isBest?t:b)}${isBest?' · new best':''}</td></tr></table><div class="row"><button class="go" id="rt">Race again</button><button id="shr">Share</button><button id="tt">Title</button></div></div>`);$('#shr').onclick=()=>shareRes(`I finished Handbrake Hero in ${fmt(t)}${md&&md.i<3?' for '+MEDALS[md.i].n:''}. Can you beat it?`);$('#rt').onclick=()=>startStage(true);$('#tt').onclick=quitToTitle;$('#rt').focus()})}
+  after(3.2,()=>{GS.mode='results';document.body.classList.remove('playing');showCard(`<div class="in"><h2>STAGE COMPLETE</h2><h1>${fmt(t)}</h1><table><tr><td>Time left on the clock</td><td>${Math.max(0,tl).toFixed(1)} s</td></tr>${GS.drift>0?`<tr><td>Drift bonus</td><td>+${GS.drift.toFixed(1)} s</td></tr>`:''}<tr><td>Rival</td><td>${RIV.fin?'<span style="color:#ff8a8a">beat you</span>':'<span style="color:#7dff8a">BEATEN</span>'}</td></tr>${medalRows(md)}<tr><td>Best time</td><td>${fmt(isBest?t:b)}${isBest?' · new best':''}</td></tr></table><div class="row"><button class="go" id="rt">Race again</button><button id="shr">Share</button><button id="tt">Title</button></div></div>`);$('#shr').onclick=()=>shareRes(`I finished Handbrake Hero in ${fmt(t)}${md&&md.i<3?' for '+MEDALS[md.i].n:''}. Can you beat it?`);$('#rt').onclick=()=>startStage(true);$('#tt').onclick=quitToTitle;$('#rt').focus()})}
 function shareRes(txt){const u='https://handbrakehero.com',b=$('#shr');const ok=()=>{if(b)b.textContent='Copied!'};if(navigator.share){navigator.share({text:txt,url:u}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(txt+' '+u).then(ok,()=>{})}}
 function timeUp(){ga('level_end',Object.assign(gaStage(),{success:false,reason:'time_up',race_time:Math.round(rt*10)/10,checkpoint:cpDone}));GS.mode='over';flash('TIME UP',2200,'r');document.body.classList.remove('playing');
   const pct=clamp(Math.round((C.s-START_S)/(FIN_S-START_S)*100),0,99),left=Math.max(1,Math.round(FIN_S-C.s)),nx=cpDone<CPS.length?CPS[cpDone]-C.s:null;
@@ -722,7 +741,7 @@ function tunnelFactor(i){let f=0;for(const[a,b]of TUNR)f=Math.max(f,sstep(a-6,a+
 function lightFor(tf){hemi.intensity=TH.hi*(1-.6*tf);sun.intensity=TH.si*(1-.9*tf);head.intensity=tf*4.5;scene.fog.far=tf>.5?90:TH.fogF;scene.fog.near=tf>.5?10:TH.fogN}
 
 function title(){GS.mode='title';document.body.classList.remove('playing');disposeWorld();const sel=store.get('r90-car')||'imp';selectCar(sel);
-  showCard(`<div class="in"><h2>1990s RALLY · ONE STAGE</h2><h1>Handbrake Hero</h1><p>One seamless stage, no laps and no rivals. Race the clock from checkpoint to checkpoint: each one adds time and the landscape changes behind it, from desert to forest to mountain to a lakeside finish. The handbrake flicks the car round the hairpins.</p>
+  showCard(`<div class="in"><h2>1990s RALLY · ONE STAGE</h2><h1>Handbrake Hero</h1><p>One seamless stage, no laps. Chase the red-tagged rival car and race the clock from checkpoint to checkpoint: each one adds time and the landscape changes behind it, from desert to forest to mountain to a lakeside finish. The handbrake flicks the car round the hairpins.</p>
     <div class="row"><button class="go" id="start">Start</button></div>
     <table><tr><td>Best time</td><td class="stars">${(m=>m<3?medalTag(m)+' ':'')(bestMedal('rally'))}${(b=>b?`<span style="color:#fff;letter-spacing:0;font-size:.8em">${fmt(b)}</span>`:'<span style="color:#fff;letter-spacing:0;font-size:.8em">none yet</span>')(parseFloat(store.get('r90-best-rally')))}</td></tr></table>
     <div class="row" id="carRow" role="group" aria-label="Choose your car">${CARS.map(c=>`<button data-car="${c.id}" aria-pressed="${c.id===sel}">${c.short}</button>`).join('')}</div><div class="keys" id="carNote"></div>${aidHTML()}
@@ -752,7 +771,8 @@ function hudUpdate(){const v=Math.abs(C.vf),kmh=v*3.6;$('#kmh').textContent=Math
   drawTach(clamp(.2+(v-gs[gi])/(gs[gi+1]-gs[gi])*.75,.15,1));
   $('#tleft').textContent=Math.max(0,Math.ceil(tl));$('#timeB').className='hud'+(tl<8&&GS.mode==='run'?' low':'');$('#stg').textContent=SL[SIDX[Math.min(C.idx,N-1)]].d.name+' · '+(cpDone<CPL.length?'CHECKPOINT '+(cpDone+1)+'/'+CPL.length:'FINISH');
   const c=$('#progC'),x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);x.fillStyle='#ffffff40';x.fillRect(0,H/2-3,W,6);const f=s=>clamp((s-START_S)/ST.len,0,1)*(W-20)+10;
-  x.fillStyle='#ffffff';CPL.forEach(s=>x.fillRect(f(s)-2,H/2-10,4,20));x.fillStyle='#ff4040';x.fillRect(W-12,H/2-12,5,24);x.fillStyle='#ffd400';x.beginPath();x.arc(f(C.s),H/2,10,0,7);x.fill()}
+  x.fillStyle='#ffffff';CPL.forEach(s=>x.fillRect(f(s)-2,H/2-10,4,20));x.fillStyle='#ff4040';x.fillRect(W-12,H/2-12,5,24);if(RIV.mesh){x.fillStyle='#ff5a5a';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(f(RIV.s),H/2,7,0,7);x.fill();x.stroke()}x.fillStyle='#ffd400';x.beginPath();x.arc(f(C.s),H/2,10,0,7);x.fill();
+  const rb=$('#rivB');if(RIV.mesh&&GS.mode==='run'&&!RIV.fin){const g=RIV.s-C.s,t=g/Math.max(C.vf,12);rb.innerHTML='<small>RIVAL</small>'+(g>=0?'+':'−')+Math.abs(t).toFixed(1)+'s';rb.style.color=g>=0?'#ff9a9a':'#7dff8a'}else rb.textContent=''}
 function poseCar(dt){const i=C.idx,gr=(PY[Math.min(i+1,N-1)]-PY[Math.max(i-1,0)])/(2*ds);
   const tp=C.air?clamp(C.vy/Math.max(Math.abs(C.vf),8),-.5,.5)*-1:-Math.atan(gr*Math.cos(C.H-Math.atan2(TX[i],-TZ[i])));C.pitch+=(tp-C.pitch)*Math.min(1,dt*6);C.roll+=(clamp(-C.w*C.vf*.006,-.1,.1)-C.roll)*Math.min(1,dt*5);
   placeMesh(pCar,C.x,C.y,C.z,C.H,C.pitch,C.roll,C.vf*dt/.33,C.steer);playerGrp.position.set(0,0,0);
@@ -765,18 +785,18 @@ function poseCar(dt){const i=C.idx,gr=(PY[Math.min(i+1,N-1)]-PY[Math.max(i-1,0)]
 function tick(dt){
   for(let i=GS.timers.length-1;i>=0;i--){const t=GS.timers[i];t.t-=dt;if(t.t<=0){GS.timers.splice(i,1);t.fn()}}
   if(!ST||!pCar)return;
-  const play=GS.mode==='run'||GS.mode==='count'||GS.mode==='fin'||GS.mode==='over';
+  const play=GS.mode==='run'||GS.mode==='count'||GS.mode==='fin'||GS.mode==='over';aiGrp.visible=play;
   if(GS.mode==='count'){countdown-=dt;const c=Math.ceil(countdown-.4);const m=$('#msg');m.className='hud y';m.style.opacity=1;m.textContent=countdown>.4?c:'GO!';if(countdown<=0){GS.mode='run';setTimeout(()=>m.style.opacity=0,500)}if(ac&&c!==GS._c){GS._c=c;beep(c>0?440:880,.15)}}
   if(GS.mode==='run'||GS.mode==='fin'||GS.mode==='over'||GS.mode==='count'){
     if(GS.mode==='run'){const inp=inputs(),n=5;for(let s=0;s<n;s++)step(dt/n,inp)}else if(GS.mode==='count'){C.vx=C.vz=C.w=0;track()}
     else if(GS.mode==='fin'||GS.mode==='over'){step(dt,{up:0,dn:C.vf>1.5,hb:false,ax:0})}
-    if(GS.mode==='run'){rt+=dt;tl-=dt;
+    if(GS.mode==='run'){rt+=dt;tl-=dt;rivalUpdate(dt);
       if(cpDone<CPS.length&&C.s>=CPS[cpDone]){tl+=SECT[cpDone+1];cpDone++;ga('checkpoint',Object.assign(gaStage(),{checkpoint:cpDone,race_time:Math.round(rt*10)/10}));curSplits.push(rt);{const sp=pbSplits&&pbSplits[cpDone-1],dl=sp!=null?rt-sp:null;flash('CHECKPOINT '+cpDone+'<br><small>+'+Math.round(SECT[cpDone])+' SECONDS · '+SL[cpDone].d.name+'</small>'+(dl!=null?'<br><small style="color:'+(dl<=0?'#7dff8a':'#ff8a8a')+'">'+(dl<=0?'−':'+')+Math.abs(dl).toFixed(1)+' vs best</small>':''),1900,'y')}if(ac){beep(900,.1);setTimeout(()=>beep(1200,.14),110)}}
       if(C.s>=FIN_S){finishStage()}else if(tl<=0){timeUp()}
       const sl=Math.abs(C.vr)>5.5&&Math.abs(C.vf)>14&&!C.air;if(sl){if(!C._sl)C._wallD=0;C._sl=(C._sl||0)+dt}else{if(C._sl>.7&&!C._wallD){const bn=Math.min(2.5,C._sl*.7);tl+=bn;GS.drift=(GS.drift||0)+bn;flash('DRIFT<br><small>+'+bn.toFixed(1)+' SECONDS</small>',900,'y');if(ac)beep(1000,.08)}C._sl=0}}
     callNotes();note();hudUpdate();ensureChunks(C.x,C.z,2,3);
     themeTick(dt);const tf=tunnelFactor(C.idx);lightFor(tf);
-    poseCar(dt);animSpectators(performance.now()/1000,C.x,C.z,cam.position.x,cam.position.z);updFlames(dt);
+    poseCar(dt);rivalPose(dt);animSpectators(performance.now()/1000,C.x,C.z,cam.position.x,cam.position.z);updFlames(dt);
     if(ac&&gainN){const f=AUD.ef,t=ac.currentTime;osc1.frequency.setTargetAtTime(f,t,.04);osc2.frequency.setTargetAtTime(f*.5,t,.04);filt.frequency.setTargetAtTime((400+f*8*(.5+.5*C.thr))*AUD.lp,t,.05);gainN.gain.setTargetAtTime(play?.05+C.thr*.06:0,t,.1);nGain.gain.setTargetAtTime(Math.abs(C.vr)>2&&!C.air?clamp((Math.abs(C.vr)-2)/8,0,1)*.08:0,t,.05)}if(ac&&AUD.fx)audUpdate(dt,play)}else if(ac&&AUD.fx)audMute()
 }
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__pause&&!PAUSED)tick(dt);R.render(scene,cam)}

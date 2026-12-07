@@ -1,6 +1,6 @@
 # Handbrake Hero: Rally 90s Championship
 
-A browser rally game (three.js, single `index.html`): **one seamless 4.6 km stage, no laps, no practice mode and no rivals.** You race the clock from checkpoint to checkpoint, like Sega OutRun. Each checkpoint adds time, and the landscape changes behind it: Desert, then Forest, then Mountain, then a dusk Lakeside finish. Play: serve the folder (`python3 -m http.server`) and open `index.html`.
+A browser rally game (three.js, single `index.html`): **one seamless 4.6 km stage, no laps and no practice mode.** You race the clock from checkpoint to checkpoint, like Sega OutRun. Each checkpoint adds time, and the landscape changes behind it: Desert, then Forest, then Mountain, then a dusk Lakeside finish. Play: serve the folder (`python3 -m http.server`) and open `index.html`.
 
 ## Driving model and driver aids
 The stick (or thumb drag) sets **how hard you want to corner**, as a fraction of the grip the tyres have, rather than a raw steering angle. A controller turns that into a target yaw rate and sets the front wheels (feed-forward plus feedback), so full stick can never exceed grip and the car does not snap sideways. Previously full lock was about five times what the tyres could use at speed, which made only the first 20% of the stick usable and was the main reason the game felt unforgiving.
@@ -18,6 +18,9 @@ Three driver-aid levels, chosen on the title screen, the stage card and the paus
 - Walls scrub speed and push the car back parallel to the road rather than bouncing it around.
 
 Automated checks (`bot` driving through the same inputs a thumb produces; 3 skill levels, 3 stages): with the old handling a "good" bot hit walls 7 to 20 times per stage and spun out 10 times on Desert, a novice bot 17 to 25 walls and up to 15 spins; with Relaxed aids novice bots average 0.5 to 4 wall touches per stage and no spins, and finish in 1.07 to 1.16 times the reference time.
+
+## Rival car
+A translucent chase car with a red RIVAL tag runs the stage on its own pace timetable (about 84% of the safe-speed profile, with a catch-up/ease-off band so it stays in view). The HUD shows the gap in seconds under the clock and a red dot on the progress bar. Pass it for +3 seconds (once per section) and the results card says whether you beat it.
 
 ## Controls
 - **Keyboard:** arrows/WASD steer, gas and brake; Space handbrake; C camera; R back on road (-3 s); Esc pause.
