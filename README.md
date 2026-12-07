@@ -1,6 +1,6 @@
 # Handbrake Hero: Rally 90s Championship
 
-A browser rally game (three.js, single `index.html`): three 1990s-style stages plus a bonus stage, 15 cars, a countdown clock, checkpoints and a rival field you have to catch. Play: serve the folder (`python3 -m http.server`) and open `index.html`.
+A browser rally game (three.js, single `index.html`): **one seamless 4.6 km stage, no laps, no practice mode and no rivals.** You race the clock from checkpoint to checkpoint, like Sega OutRun. Each checkpoint adds time, and the landscape changes behind it: Desert, then Forest, then Mountain, then a dusk Lakeside finish. Play: serve the folder (`python3 -m http.server`) and open `index.html`.
 
 ## Driving model and driver aids
 The stick (or thumb drag) sets **how hard you want to corner**, as a fraction of the grip the tyres have, rather than a raw steering angle. A controller turns that into a target yaw rate and sets the front wheels (feed-forward plus feedback), so full stick can never exceed grip and the car does not snap sideways. Previously full lock was about five times what the tyres could use at speed, which made only the first 20% of the stick usable and was the main reason the game felt unforgiving.
@@ -25,10 +25,9 @@ Automated checks (`bot` driving through the same inputs a thumb produces; 3 skil
 - **Pause menu:** resume, restart stage (instant, no intro card), change driver aids or auto-throttle, camera, quit.
 
 ## Keep-playing loop
-- **Medals** per stage (Bronze / Silver / Gold) against the stage's reference time. Relaxed tops out at Silver; Gold needs Standard or Pro.
-- **Splits:** each checkpoint shows your time against your best run on that stage.
-- **Try again credits:** in Championship, running out of the clock offers two "Try again" credits instead of ending the run ("So close, 83% of the stage").
-- Results show how many seconds you are from the next medal, and Retry is one tap.
+- **Medals** against the stage's reference time (Bronze / Silver / Gold). Relaxed tops out at Silver; Gold needs Standard or Pro.
+- **Splits:** each checkpoint shows your time against your best run.
+- Run out of clock and you see how far you got (percentage and checkpoints); Try again is one tap.
 
 ## Cars
 Five period cars (Impreza 555, Delta Integrale Evo 2, Escort Cosworth, Lancer Evo III, Celica ST205), modelled in Blender by `models/build_cars.py` (writes `models/cars.blend`, a `.glb` per car, and `cars.json` for the game).
@@ -40,10 +39,8 @@ Liveries are original colour schemes in team colours, with no sponsor logos or w
 ## Col de Turini
 The earlier stage built from real road and elevation data is still here as `turini.html` (needs `track.json`; see `tools/` for the data pipeline). Road © OpenStreetMap contributors (ODbL), elevation EU-DEM via OpenTopoData.
 
-## Rally 90s stages: loops and laps
-Every Rally 90s stage is a closed loop: the finish line is the start line. The loop is solved at build time (`closeLoop` in `index.html`: seeded corner-direction search, then a small harmonic correction so the road closes exactly with matching heading, and a minimum clearance check against itself). Elevation and road width are blended so there is no seam at the line.
-
-Championship is one lap per stage, as before. Practice mode has a lap selector (1, 2, 3 or 5): lap times and a best lap are tracked, with a results table at the end. Best stage times are kept per lap count. In Practice you are the only car on the stage: no rivals, no position HUD, no collisions with other cars.
+## The stage: one road, four landscapes
+The four old stage definitions are now *sections* of a single point-to-point road (`SECS`, laid end to end by `layRoute` in `index.html`). `layRoute` is a seeded search over corner directions that keeps the road clear of itself. Checkpoints sit on the section boundaries; elevation and road width are blended across them. After each checkpoint the terrain colours, trees, rock banks, sky, fog and light blend into the next section's look over about 90 m, and the distant mountains rise and sink. The clock starts at about 54 s, and each checkpoint adds 53 to 70 s (reference-driver time x 1.2 plus slack).
 
 ## History
 The repo began as Endless Hairpins, a single mountain pass of nothing but hairpins; that build was replaced by the Rally 90s Championship (see git history).
