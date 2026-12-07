@@ -39,6 +39,7 @@ body.playing .hud{display:block}
 body.touch #spdB{right:auto;left:50%;transform:translateX(-50%);width:190px;height:190px}body.touch #gearN{font-size:84px}body.touch #spdN b{font-size:50px}
 #note{left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 98px);text-align:center;font-weight:800;font-size:26px;text-transform:uppercase;background:#ffd400;color:#0b1220;padding:0 14px;text-shadow:none;display:none!important}
 body.playing #note.on{display:block!important}
+#note.slide{background:#e02020;color:#fff;animation:slp .35s infinite alternate}@keyframes slp{to{transform:translateX(-50%) scale(1.12)}}
 #msg{left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(40px,10vw,92px);font-weight:800;white-space:nowrap;opacity:0;transition:opacity .2s;text-align:center;line-height:1}
 #msg small{font-size:.35em;letter-spacing:.08em}
 #msg.y{color:var(--yel)}#msg.r{color:#ff5d5d}
@@ -706,7 +707,7 @@ function drawMap(c){if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height
   const[fx,fz]=P(G0+Lp);x.fillStyle='#fff';x.beginPath();x.arc(fx,fz,8,0,7);x.fill();x.strokeStyle='#d7192a';x.stroke()}
 function respawn(){ga('back_on_road',gaStage());const i=Math.min(C.idx+1,N-3);C.x=PX[i];C.z=PZ[i];C.y=PY[i];C.H=Math.atan2(TX[i],-TZ[i]);C.vx=C.vz=C.w=0;C.air=false;C.vy=0;tl-=3;flash('BACK ON THE ROAD<br><small>−3 SECONDS</small>',900,'y')}
 function note(){const i=C.idx;let best=0,bi=0;for(let j=0;j<70&&i+j<N;j++){const k=Math.abs(KC[i+j]);if(k>best){best=k;bi=j}}const el=$('#note');
-  if(best>1/70){const R=1/best,right=KC[i+bi]>0,d=Math.round(bi*ds/10)*10,t=R<19?'HAIRPIN':R<35?'TIGHT':R<70?'MEDIUM':'';if(t){el.textContent=(right?'▶ ':'◀ ')+t+' '+(right?'RIGHT':'LEFT')+' · '+d+' m';el.className='hud on';return}}el.className='hud'}
+  if(best>1/70){const R=1/best,right=KC[i+bi]>0,d=Math.round(bi*ds/10)*10,t=R<19?'HAIRPIN':R<35?'TIGHT':R<70?'MEDIUM':'';if(t){const sp=Math.hypot(C.vx,C.vz),dm=bi*ds,now=R<19&&dm<clamp(sp*.9,14,45)&&!C.hb;el.textContent=now?(right?'▶ ':'◀ ')+'SLIDE NOW!':(right?'▶ ':'◀ ')+t+' '+(right?'RIGHT':'LEFT')+' · '+d+' m';el.className=now?'hud on slide':'hud on';return}}el.className='hud'}
 function finishStage(){const t=rt,{isBest,b,md}=recordBest(t);ga('level_end',Object.assign(gaStage(),{success:true,stage_time:Math.round(t*100)/100,time_left:Math.round(tl*10)/10,new_best:isBest}));
   GS.mode='fin';finT=0;flash('FINISH',2400,'y');
   after(3.2,()=>{GS.mode='results';document.body.classList.remove('playing');showCard(`<div class="in"><h2>STAGE COMPLETE</h2><h1>${fmt(t)}</h1><table><tr><td>Time left on the clock</td><td>${Math.max(0,tl).toFixed(1)} s</td></tr>${GS.drift>0?`<tr><td>Drift bonus</td><td>+${GS.drift.toFixed(1)} s</td></tr>`:''}${medalRows(md)}<tr><td>Best time</td><td>${fmt(isBest?t:b)}${isBest?' · new best':''}</td></tr></table><div class="row"><button class="go" id="rt">Race again</button><button id="tt">Title</button></div></div>`);$('#rt').onclick=()=>startStage(true);$('#tt').onclick=quitToTitle;$('#rt').focus()})}
