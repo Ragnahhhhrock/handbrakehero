@@ -50,3 +50,6 @@ The repo began as Endless Hairpins, a single mountain pass of nothing but hairpi
 
 ## Sense of speed
 Top speeds are 64/58/50/45 m/s (Desert/Forest/Mountain/Lakeside), the drag model lets the cars reach about 230 km/h, and the Desert and Forest sweepers are wider so the stage averages about 140 km/h. Cues: marker posts every 10 m (red cap left, yellow right), dashed centre and edge lines on tarmac, wheel-track patches on loose surfaces. `layRoute` now insists on at least 70 m of clearance between non-adjacent road, so the road can no longer cross itself and cut terrain across the carriageway.
+
+## Traffic
+Six slower cars (about 50-62% of the safe-speed profile) are spread along the stage on alternating sides of the road. They are solid and exchange impulses with you like the rival does. They step aside for a car coming up behind them and for each other, and vanish at the finish.

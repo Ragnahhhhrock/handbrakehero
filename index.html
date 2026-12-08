@@ -684,43 +684,58 @@ function step(dt,inp){
 // Rival traffic is a "ghost train": every car drives the same pace profile (a fixed fraction of the safe corner speed), offset in
 // time from the one ahead. Cars slow for corners and speed up on straights exactly like the player's own profile, but because they
 // all follow the same timetable they can never catch each other up, so the field stays spread out in single file.
-// ---------- rival: a solid chase car on its own pace timetable. Catch it for a time bonus (once per section). ----------
-const RIV={s:0,v:0,ln:-1.1,lv:0,yaw:0,yw:0,cd:0,mesh:null,tag:null,ahead:true,fin:false,passed:[]};let SHK=0;
+// ---------- other cars: the rival (fast chase car, pass it for a bonus) and slow traffic. All are solid and share one dynamics + contact model.
+const RIV={s:0,v:0,ln:-1.1,ln0:-1.1,lv:0,yaw:0,yw:0,cd:0,mesh:null,tag:null,ahead:true,fin:false,passed:[]},TRF=[];let SHK=0;
+const aiList=()=>[RIV,...TRF].filter(x=>x.mesh);
 function rivalInit(){
-  if(RIV.mesh){aiGrp.remove(RIV.mesh,RIV.tag)}
-  const id=CARS[(CARS.indexOf(carDef)+1)%CARS.length].id;RIV.mesh=makeCar(id);
+  [RIV,...TRF].forEach(x=>{if(x.mesh)aiGrp.remove(x.mesh)});if(RIV.tag)aiGrp.remove(RIV.tag);TRF.length=0;
+  const ci=CARS.indexOf(carDef),id=CARS[(ci+1)%CARS.length].id;RIV.mesh=makeCar(id);
   RIV.mesh.traverse(o=>{if(o.isMesh){o.material=o.material.clone()}});
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#d7192a';x.fillRect(0,0,256,64);x.fillStyle='#fff';x.font='800 44px "Barlow Condensed",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('RIVAL',128,34);
   RIV.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));RIV.tag.renderOrder=9;
-  aiGrp.add(RIV.mesh,RIV.tag);Object.assign(RIV,{s:START_S+22,v:0,ln:-1.1,lv:0,yaw:0,yw:0,cd:0,ahead:true,fin:false,passed:[]})}
+  aiGrp.add(RIV.mesh,RIV.tag);Object.assign(RIV,{s:START_S+22,v:0,ln:-1.1,ln0:-1.1,lv:0,yaw:0,yw:0,cd:0,ahead:true,fin:false,passed:[]});
+  // slow traffic, spread along the stage, alternating sides of the road
+  const nT=6,r=rng(ST.seed*3+5);for(let q=0;q<nT;q++){const s0=START_S+170+q*(ST.len-420)/nT+r()*60,idx=Math.min(N-1,Math.round(s0/ds)),base=(q%2?1:-1)*Math.min(1.3,HWA[idx]*.36),m=makeCar(CARS[(ci+2+q)%CARS.length].id);
+    aiGrp.add(m);TRF.push({s:s0,v:0,ln:base,ln0:base,base,lv:0,yaw:0,yw:0,cd:0,mesh:m,fin:false,k:.5+r()*.12})}}
+// shared dynamics: speed follows a target (bumps decay instead of snapping away), lane and yaw are springs
+function aiDyn(X,dt,vt,i){X.v=vt<X.v?Math.max(vt,X.v-9*dt):Math.min(vt,X.v+4.5*dt);X.s+=X.v*dt;const hwR=HWA[i]+1.6;
+  X.lv+=(-14*(X.ln-X.ln0)-7.5*X.lv)*dt;X.ln=clamp(X.ln+X.lv*dt,-hwR,hwR);X.yw+=(-22*X.yaw-7*X.yw)*dt;X.yaw=clamp(X.yaw+X.yw*dt,-1.4,1.4);X.cd=Math.max(0,X.cd-dt);
+  if(X.s>=FIN_S){X.s=FIN_S;X.fin=true;X.v=0;if(X!==RIV)X.mesh.visible=false}}
 function rivalUpdate(dt){if(!RIV.mesh||RIV.fin)return;
   const i=Math.min(N-2,Math.max(0,Math.floor(RIV.s/ds))),g=RIV.s-C.s,k=.84-clamp(g-60,0,300)*.0009+clamp(-g-25,0,200)*.0005,vt=PROF[i+1]*k;
-  RIV.v=vt<RIV.v?Math.max(vt,RIV.v-9*dt):Math.min(vt,RIV.v+4.5*dt);RIV.s+=RIV.v*dt;{const hwR=HWA[i]+1.6;RIV.lv+=(-14*(RIV.ln+1.1)-7.5*RIV.lv)*dt;RIV.ln=clamp(RIV.ln+RIV.lv*dt,-hwR,hwR);RIV.yw+=(-22*RIV.yaw-7*RIV.yw)*dt;RIV.yaw=clamp(RIV.yaw+RIV.yw*dt,-1.4,1.4);RIV.cd=Math.max(0,RIV.cd-dt)}if(RIV.s>=FIN_S){RIV.s=FIN_S;RIV.fin=true;RIV.v=0}
+  dodge(RIV,i,false);aiDyn(RIV,dt,vt,i);
   const g2=RIV.s-C.s;
   if(RIV.ahead&&g2<-3){RIV.ahead=false;if(!RIV.passed[cpDone]){RIV.passed[cpDone]=1;tl+=3;flash('PASSED THE RIVAL<br><small>+3 SECONDS</small>',1100,'y');if(ac){beep(700,.08);setTimeout(()=>beep(1100,.1),90)}}}
   else if(!RIV.ahead&&g2>8)RIV.ahead=true}
-function rivalPose(dt){if(!RIV.mesh)return;const p=pathAt(RIV.s),H=Math.atan2(p.tx,-p.tz)+RIV.yaw,ln=RIV.ln,x=p.x-p.tz*ln,z=p.z+p.tx*ln,gr=(pathAt(RIV.s+3).y-pathAt(RIV.s-3).y)/6;
-  placeMesh(RIV.mesh,x,p.y,z,H,-Math.atan(gr),0,RIV.v*dt/.33,0);
-  const d=Math.hypot(x-cam.position.x,z-cam.position.z);RIV.tag.position.set(x,p.y+2.4,z);const sc=clamp(d/28,1,6);RIV.tag.scale.set(3.2*sc,.8*sc,1)}
-// ---------- car-to-car contact: each car is three circles along its length; impulses push both cars, so the rival gets shoved too
-function carContact(dt){if(!RIV.mesh||RIV.fin||GS.mode!=='run')return;
-  const p=pathAt(RIV.s),tx=p.tx,tz=p.tz,lx=-tz,lz=tx,Hr=Math.atan2(tx,-tz)+RIV.yaw,rx0=p.x+lx*RIV.ln,rz0=p.z+lz*RIV.ln;
+// lane choice: step aside from a slower car ahead; traffic also steps aside for the player coming up behind
+function dodge(X,i,fromPlayer){const hwl=Math.max(.8,HWA[i]-1.1);let t=X.base!=null?X.base:-1.1;
+  for(const Y of aiList()){if(Y===X||Y.fin)continue;const d=Y.s-X.s;if(d>0&&d<30&&Math.abs(Y.ln-X.ln)<2.3&&Y.v<X.v+4){t=(X.ln>=Y.ln?1:-1)*1.7+Y.ln;break}}
+  if(fromPlayer){const d=X.s-C.s;if(d>0&&d<38&&Math.abs(C.lat-X.ln)<2.6)t=(X.ln>=C.lat?1:-1)*1.7+C.lat}
+  X.ln0=clamp(t,-hwl,hwl)}
+function trafficUpdate(dt){for(const X of TRF){if(X.fin)continue;const i=Math.min(N-2,Math.max(0,Math.floor(X.s/ds)));dodge(X,i,true);aiDyn(X,dt,PROF[i+1]*X.k,i)}}
+function aiPose(X,dt){const p=pathAt(X.s),H=Math.atan2(p.tx,-p.tz)+X.yaw,ln=X.ln,x=p.x-p.tz*ln,z=p.z+p.tx*ln,gr=(pathAt(X.s+3).y-pathAt(X.s-3).y)/6;
+  placeMesh(X.mesh,x,p.y,z,H,-Math.atan(gr),0,X.v*dt/.33,0);return[x,z,p.y]}
+function rivalPose(dt){for(const X of aiList()){const q=aiPose(X,dt);if(X===RIV){const d=Math.hypot(q[0]-cam.position.x,q[1]-cam.position.z);RIV.tag.position.set(q[0],q[2]+2.4,q[1]);const sc=clamp(d/28,1,6);RIV.tag.scale.set(3.2*sc,.8*sc,1)}}}
+// ---------- car-to-car contact: each car is three circles along its length; impulses push both cars, so the other car gets shoved too
+function carContact(dt){if(GS.mode!=='run')return;for(const X of aiList())if(!X.fin)contactWith(X)}
+function contactWith(X){
+  const p=pathAt(X.s),tx=p.tx,tz=p.tz,lx=-tz,lz=tx,Hr=Math.atan2(tx,-tz)+X.yaw,rx0=p.x+lx*X.ln,rz0=p.z+lz*X.ln;
   if(Math.abs(C.y-p.y)>1.6||Math.hypot(C.x-rx0,C.z-rz0)>6)return;
   const fR=[Math.sin(Hr),-Math.cos(Hr)],fP=[Math.sin(C.H),-Math.cos(C.H)],off=[-1.35,0,1.35],R=1.0;let best=null;
   for(const a of off)for(const b of off){const px=C.x+fP[0]*a,pz=C.z+fP[1]*a,qx=rx0+fR[0]*b,qz=rz0+fR[1]*b,dx=px-qx,dz=pz-qz,d=Math.hypot(dx,dz);if(d<2*R&&(!best||2*R-d>best.pen))best={pen:2*R-d,nx:d>1e-4?dx/d:lx,nz:d>1e-4?dz/d:lz,cx:(px+qx)/2,cz:(pz+qz)/2}}
   if(!best)return;
-  const MP=M,MR=1300,vrx=tx*RIV.v+lx*RIV.lv,vrz=tz*RIV.v+lz*RIV.lv,rvx=C.vx-vrx,rvz=C.vz-vrz,vn=rvx*best.nx+rvz*best.nz;
-  // separate first (player takes 55 %, rival 45 %)
-  const pen=best.pen;C.x+=best.nx*pen*.55;C.z+=best.nz*pen*.55;{const dx=-best.nx*pen*.45,dz=-best.nz*pen*.45;RIV.s+=dx*tx+dz*tz;RIV.ln=clamp(RIV.ln+dx*lx+dz*lz,-HWA[Math.min(N-1,Math.max(0,Math.floor(RIV.s/ds)))]-1.6,HWA[Math.min(N-1,Math.max(0,Math.floor(RIV.s/ds)))]+1.6)}
+  const MP=M,MR=1300,vrx=tx*X.v+lx*X.lv,vrz=tz*X.v+lz*X.lv,rvx=C.vx-vrx,rvz=C.vz-vrz,vn=rvx*best.nx+rvz*best.nz;
+  // separate first (player takes 55 %, the other car 45 %)
+  const pen=best.pen;C.x+=best.nx*pen*.55;C.z+=best.nz*pen*.55;{const dx=-best.nx*pen*.45,dz=-best.nz*pen*.45,hh=HWA[Math.min(N-1,Math.max(0,Math.floor(X.s/ds)))]+1.6;X.s+=dx*tx+dz*tz;X.ln=clamp(X.ln+dx*lx+dz*lz,-hh,hh)}
   if(vn>=0)return;
   const e=.28,j=-(1+e)*vn/(1/MP+1/MR),Jx=best.nx*j,Jz=best.nz*j;
   C.vx+=Jx/MP;C.vz+=Jz/MP;
-  RIV.v=Math.max(0,RIV.v-(Jx*tx+Jz*tz)/MR);RIV.lv-=(Jx*lx+Jz*lz)/MR;
+  X.v=Math.max(0,X.v-(Jx*tx+Jz*tz)/MR);X.lv-=(Jx*lx+Jz*lz)/MR;
   const rpx=best.cx-C.x,rpz=best.cz-C.z,rqx=best.cx-rx0,rqz=best.cz-rz0;
   C.w=clamp(C.w+clamp((rpx*Jz-rpz*Jx)/IZ*.6,-2.2,2.2),-5,5);
-  RIV.yw=clamp(RIV.yw-clamp((rqx*Jz-rqz*Jx)/2000*.6,-2.5,2.5),-4,4);
+  X.yw=clamp(X.yw-clamp((rqx*Jz-rqz*Jx)/2000*.6,-2.5,2.5),-4,4);
   const hit=Math.abs(vn);SHK=Math.min(.7,Math.max(SHK,hit*.035));
-  if(RIV.cd<=0&&hit>1.5){RIV.cd=.25;if(ac){const t=ac.currentTime,v=Math.min(.7,.15+hit*.03);thump(140,38,.22,v,t,'sawtooth');burst({t,f:900+Math.random()*700,q:.8,type:'lowpass',dur:.14,v:v*.8,atk:.001});burst({t,f:3200+Math.random()*1500,q:1,type:'highpass',dur:.08,v:v*.4,atk:.001})}}}
+  if(X.cd<=0&&hit>1.5){X.cd=.25;if(ac){const t=ac.currentTime,v=Math.min(.7,.15+hit*.03);thump(140,38,.22,v,t,'sawtooth');burst({t,f:900+Math.random()*700,q:.8,type:'lowpass',dur:.14,v:v*.8,atk:.001});burst({t,f:3200+Math.random()*1500,q:1,type:'highpass',dur:.08,v:v*.4,atk:.001})}}}
 function placeMesh(m,x,y,z,H,pitch,roll,spin,steer){m.position.set(x,y,z);m.rotation.set(0,0,0);m.rotateY(-H);m.rotateX(-pitch);m.rotateZ(roll);m.userData.spins.forEach(s=>s.rotation.x-=spin);m.userData.fronts.forEach(f=>f.rotation.y=-steer)}
 
 // ================= flow =================
@@ -823,7 +838,7 @@ function tick(dt){
   if(GS.mode==='run'||GS.mode==='fin'||GS.mode==='over'||GS.mode==='count'){
     if(GS.mode==='run'){const inp=inputs(),n=5;for(let s=0;s<n;s++)step(dt/n,inp)}else if(GS.mode==='count'){C.vx=C.vz=C.w=0;track()}
     else if(GS.mode==='fin'||GS.mode==='over'){step(dt,{up:0,dn:C.vf>1.5,hb:false,ax:0})}
-    if(GS.mode==='run'){rt+=dt;tl-=dt;rivalUpdate(dt);carContact(dt);
+    if(GS.mode==='run'){rt+=dt;tl-=dt;rivalUpdate(dt);trafficUpdate(dt);carContact(dt);
       if(cpDone<CPS.length&&C.s>=CPS[cpDone]){tl+=SECT[cpDone+1];cpDone++;ga('checkpoint',Object.assign(gaStage(),{checkpoint:cpDone,race_time:Math.round(rt*10)/10}));curSplits.push(rt);{const sp=pbSplits&&pbSplits[cpDone-1],dl=sp!=null?rt-sp:null;flash('CHECKPOINT '+cpDone+'<br><small>+'+Math.round(SECT[cpDone])+' SECONDS · '+SL[cpDone].d.name+'</small>'+(dl!=null?'<br><small style="color:'+(dl<=0?'#7dff8a':'#ff8a8a')+'">'+(dl<=0?'−':'+')+Math.abs(dl).toFixed(1)+' vs best</small>':''),1900,'y')}if(ac){beep(900,.1);setTimeout(()=>beep(1200,.14),110)}}
       if(C.s>=FIN_S){finishStage()}else if(tl<=0){timeUp()}
       const sl=Math.abs(C.vr)>5.5&&Math.abs(C.vf)>14&&!C.air;if(sl){if(!C._sl)C._wallD=0;C._sl=(C._sl||0)+dt}else{if(C._sl>.7&&!C._wallD){const bn=Math.min(2.5,C._sl*.7);tl+=bn;GS.drift=(GS.drift||0)+bn;flash('DRIFT<br><small>+'+bn.toFixed(1)+' SECONDS</small>',900,'y');if(ac)beep(1000,.08)}C._sl=0}}
@@ -833,7 +848,7 @@ function tick(dt){
     if(ac&&gainN){const f=AUD.ef,t=ac.currentTime;osc1.frequency.setTargetAtTime(f,t,.04);osc2.frequency.setTargetAtTime(f*.5,t,.04);filt.frequency.setTargetAtTime((400+f*8*(.5+.5*C.thr))*AUD.lp,t,.05);gainN.gain.setTargetAtTime(play?.05+C.thr*.06:0,t,.1);nGain.gain.setTargetAtTime(Math.abs(C.vr)>2&&!C.air?clamp((Math.abs(C.vr)-2)/8,0,1)*.08:0,t,.05)}if(ac&&AUD.fx)audUpdate(dt,play)}else if(ac&&AUD.fx)audMute()
 }
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__pause&&!PAUSED)tick(dt);R.render(scene,cam)}
-window.RALLY={RIV,terr,get tNd(){return tNd},get PX(){return PX},get PY(){return PY},get PZ(){return PZ},get PLAT(){return PLAT},GS,C,tick,ASSISTS,setAssist,get LV(){return LV},get ST(){return ST},get N(){return N},get PROF(){return PROF},get HWA(){return HWA},TXs:i=>TX[i],TZs:i=>TZ[i],pathAt,get KC(){return KC},get ds(){return ds},get tl(){return tl},get refTime(){return ST&&ST.refTime},get rt(){return rt},set AUTO(v){AUTO=v},buildStage,setupGrid,startStage,startRun,K,SECS,get SL(){return SL},get SECT(){return SECT},selectCar,get TUNR(){return TUNR},get FIN_S(){return FIN_S},get CPS(){return CPS},get cpDone(){return cpDone},go(){hideCard();GS.mode='count';countdown=.5;document.body.classList.add('playing')},skipCards(){card.querySelector('#go')&&card.querySelector('#go').click()},get cardHTML(){return card.innerHTML},pause(v){window.__pause=v}};
+window.RALLY={RIV,TRF,terr,get tNd(){return tNd},get PX(){return PX},get PY(){return PY},get PZ(){return PZ},get PLAT(){return PLAT},GS,C,tick,ASSISTS,setAssist,get LV(){return LV},get ST(){return ST},get N(){return N},get PROF(){return PROF},get HWA(){return HWA},TXs:i=>TX[i],TZs:i=>TZ[i],pathAt,get KC(){return KC},get ds(){return ds},get tl(){return tl},get refTime(){return ST&&ST.refTime},get rt(){return rt},set AUTO(v){AUTO=v},buildStage,setupGrid,startStage,startRun,K,SECS,get SL(){return SL},get SECT(){return SECT},selectCar,get TUNR(){return TUNR},get FIN_S(){return FIN_S},get CPS(){return CPS},get cpDone(){return cpDone},go(){hideCard();GS.mode='count';countdown=.5;document.body.classList.add('playing')},skipCards(){card.querySelector('#go')&&card.querySelector('#go').click()},get cardHTML(){return card.innerHTML},pause(v){window.__pause=v}};
 $('#load').remove();title();requestAnimationFrame(frame);
 })().catch(e=>{document.querySelector('#load').textContent='Could not start: '+e.message;console.error(e)});
 </script>
