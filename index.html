@@ -710,7 +710,7 @@ function rivalUpdate(dt){if(!RIV.mesh||RIV.fin)return;
 // lane choice: step aside from a slower car ahead; traffic also steps aside for the player coming up behind
 function dodge(X,i,fromPlayer){const hwl=Math.max(.8,HWA[i]-1.1);let t=X.base!=null?X.base:-1.1;
   for(const Y of aiList()){if(Y===X||Y.fin)continue;const d=Y.s-X.s;if(d>0&&d<30&&Math.abs(Y.ln-X.ln)<2.3&&Y.v<X.v+4){t=(X.ln>=Y.ln?1:-1)*1.7+Y.ln;break}}
-  if(fromPlayer){const d=X.s-C.s;if(d>0&&d<38&&Math.abs(C.lat-X.ln)<2.6)t=(X.ln>=C.lat?1:-1)*1.7+C.lat}
+  if(fromPlayer){const d=X.s-C.s;if(d>0&&d<65&&Math.abs(C.lat-X.ln)<2.8)t=(X.ln>=C.lat?1:-1)*1.7+C.lat}
   X.ln0=clamp(t,-hwl,hwl)}
 function trafficUpdate(dt){for(const X of TRF){if(X.fin)continue;const i=Math.min(N-2,Math.max(0,Math.floor(X.s/ds)));dodge(X,i,true);aiDyn(X,dt,PROF[i+1]*X.k,i)}}
 function aiPose(X,dt){const p=pathAt(X.s),H=Math.atan2(p.tx,-p.tz)+X.yaw,ln=X.ln,x=p.x-p.tz*ln,z=p.z+p.tx*ln,gr=(pathAt(X.s+3).y-pathAt(X.s-3).y)/6;
@@ -728,11 +728,11 @@ function contactWith(X){
   // separate first (player takes 55 %, the other car 45 %)
   const pen=best.pen;C.x+=best.nx*pen*.55;C.z+=best.nz*pen*.55;{const dx=-best.nx*pen*.45,dz=-best.nz*pen*.45,hh=HWA[Math.min(N-1,Math.max(0,Math.floor(X.s/ds)))]+1.6;X.s+=dx*tx+dz*tz;X.ln=clamp(X.ln+dx*lx+dz*lz,-hh,hh)}
   if(vn>=0)return;
-  const e=.28,j=-(1+e)*vn/(1/MP+1/MR),Jx=best.nx*j,Jz=best.nz*j;
+  const e=.12,j=-(1+e)*vn/(1/MP+1/MR),Jx=best.nx*j,Jz=best.nz*j;
   C.vx+=Jx/MP;C.vz+=Jz/MP;
   X.v=Math.max(0,X.v-(Jx*tx+Jz*tz)/MR);X.lv-=(Jx*lx+Jz*lz)/MR;
   const rpx=best.cx-C.x,rpz=best.cz-C.z,rqx=best.cx-rx0,rqz=best.cz-rz0;
-  C.w=clamp(C.w+clamp((rpx*Jz-rpz*Jx)/IZ*.6,-2.2,2.2),-5,5);
+  C.w=clamp(C.w+clamp((rpx*Jz-rpz*Jx)/IZ*.18,-.7,.7),-5,5);
   X.yw=clamp(X.yw-clamp((rqx*Jz-rqz*Jx)/2000*.6,-2.5,2.5),-4,4);
   const hit=Math.abs(vn);SHK=Math.min(.7,Math.max(SHK,hit*.035));
   if(X.cd<=0&&hit>1.5){X.cd=.25;if(ac){const t=ac.currentTime,v=Math.min(.7,.15+hit*.03);thump(140,38,.22,v,t,'sawtooth');burst({t,f:900+Math.random()*700,q:.8,type:'lowpass',dur:.14,v:v*.8,atk:.001});burst({t,f:3200+Math.random()*1500,q:1,type:'highpass',dur:.08,v:v*.4,atk:.001})}}}
