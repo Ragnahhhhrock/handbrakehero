@@ -20,7 +20,7 @@ Three driver-aid levels, chosen on the title screen, the stage card and the paus
 Automated checks (`bot` driving through the same inputs a thumb produces; 3 skill levels, 3 stages): with the old handling a "good" bot hit walls 7 to 20 times per stage and spun out 10 times on Desert, a novice bot 17 to 25 walls and up to 15 spins; with Relaxed aids novice bots average 0.5 to 4 wall touches per stage and no spins, and finish in 1.07 to 1.16 times the reference time.
 
 ## Rival car
-A translucent chase car with a red RIVAL tag runs the stage on its own pace timetable (about 84% of the safe-speed profile, with a catch-up/ease-off band so it stays in view). The HUD shows the gap in seconds under the clock and a red dot on the progress bar. Pass it for +3 seconds (once per section) and the results card says whether you beat it.
+A solid chase car with a red RIVAL tag runs the stage on its own pace timetable (about 84% of the safe-speed profile, with a catch-up/ease-off band so it stays in view). The HUD shows the gap in seconds under the clock and a red dot on the progress bar. The rival is solid: you can hit it and it can hit you (three-circle bodies, impulse exchange, spin, shove, camera shake and a thump). Pass it for +3 seconds (once per section) and the results card says whether you beat it.
 
 ## Controls
 - **Keyboard:** arrows/WASD steer, gas and brake; Space handbrake; C camera; R back on road (-3 s); Esc pause.
@@ -47,3 +47,6 @@ The four old stage definitions are now *sections* of a single point-to-point roa
 
 ## History
 The repo began as Endless Hairpins, a single mountain pass of nothing but hairpins; that build was replaced by the Rally 90s Championship (see git history).
+
+## Sense of speed
+Top speeds are 64/58/50/45 m/s (Desert/Forest/Mountain/Lakeside), the drag model lets the cars reach about 230 km/h, and the Desert and Forest sweepers are wider so the stage averages about 140 km/h. Cues: marker posts every 10 m (red cap left, yellow right), dashed centre and edge lines on tarmac, wheel-track patches on loose surfaces. `layRoute` now insists on at least 70 m of clearance between non-adjacent road, so the road can no longer cross itself and cut terrain across the carriageway.
