@@ -830,6 +830,28 @@ function poseCar(dt){const i=C.idx,gr=(PY[Math.min(i+1,N-1)]-PY[Math.max(i-1,0)]
     if(GS.mode==='run')cam.position.lerp(tmp,1-Math.exp(-dt*9));else cam.position.copy(tmp);{const lk=ASP<1?Math.min(1,(1-ASP)*2):0;camLook.set(C.x+fx*(5+lk*3),C.y+1.1-lk*.8,C.z+fz*(5+lk*3))}}
   if(SHK>0){cam.position.x+=(Math.random()-.5)*SHK;cam.position.y+=(Math.random()-.5)*SHK*.7;cam.position.z+=(Math.random()-.5)*SHK;SHK=Math.max(0,SHK-dt*2.5)}cam.lookAt(camLook);const wf=(camMode===2?74:62)+(ASP<1?Math.min(24,(1-ASP)*55):0)+Math.min(16,Math.abs(C.vf)*.2);if(Math.abs(cam.fov-wf)>.3){cam.fov=wf;cam.updateProjectionMatrix()}pCar.visible=camMode!==2;
   sun.position.set(C.x+SUNV.x*300,C.y+SUNV.y*300,C.z+SUNV.z*300);sun.target.position.set(C.x,C.y,C.z);sun.target.updateMatrixWorld();if(waterM){waterM.visible=C.idx>WIDX;waterM.position.x=C.x;waterM.position.z=C.z}if(backdrop)backdrop.position.set(cam.position.x,C.y-14,cam.position.z)}
+// ---- dust: puffs kicked up behind the rear wheels on loose surfaces (sand, dirt, gravel); more with speed, wheelspin, slides and the handbrake
+const DN=180,DU={p:new Float32Array(DN*3),c:new Float32Array(DN*3),s:new Float32Array(DN),a:new Float32Array(DN),vx:new Float32Array(DN),vy:new Float32Array(DN),vz:new Float32Array(DN),age:new Float32Array(DN).fill(9),life:new Float32Array(DN),s1:new Float32Array(DN),al:new Float32Array(DN),i:0,acc:0};
+const dustGe=new THREE.BufferGeometry();dustGe.setAttribute('position',new THREE.BufferAttribute(DU.p,3));dustGe.setAttribute('color',new THREE.BufferAttribute(DU.c,3));dustGe.setAttribute('aSize',new THREE.BufferAttribute(DU.s,1));dustGe.setAttribute('aAlpha',new THREE.BufferAttribute(DU.a,1));
+const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uScale:{value:600}},
+ vertexShader:'attribute float aSize;attribute float aAlpha;attribute vec3 color;varying float vA;varying vec3 vC;uniform float uScale;void main(){vA=aAlpha;vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uScale/max(.5,-mv.z);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=vA*smoothstep(1.,.15,d);gl_FragColor=vec4(vC,a);}'});
+const dustPts=new THREE.Points(dustGe,dustMat);dustPts.frustumCulled=false;dustPts.renderOrder=3;scene.add(dustPts);
+function updDust(dt){
+  if(GS.mode==='run'&&!C.air&&carDef){const sf=SFA[C.idx],loose=sf!=='b'?(sf==='m'?.6:1):0,v=Math.hypot(C.vx,C.vz);
+    if(loose&&v>5){const slip=Math.abs(C.vr),sk=clamp(slip/7+C.thr*.4+C.hb*.6,0,1),k=clamp((v-5)/35,0,1)*(.3+.7*sk);DU.acc+=k*75*dt;
+      const fx=Math.sin(C.H),fz=-Math.cos(C.H),rx=Math.cos(C.H),rz=Math.sin(C.H),B=carDef.phys.B,c=SURF[sf].c;
+      while(DU.acc>=1){DU.acc--;const j=DU.i,sd=Math.random()<.5?-1:1;DU.i=(j+1)%DN;
+        DU.p[j*3]=C.x+rx*sd*.8-fx*B+(Math.random()-.5)*.4;DU.p[j*3+1]=C.y+.25;DU.p[j*3+2]=C.z+rz*sd*.8-fz*B+(Math.random()-.5)*.4;
+        const kick=1+Math.random()*2+sk*2;DU.vx[j]=C.vx*.2-fx*kick+rx*sd*Math.random()*(1+sk*2);DU.vz[j]=C.vz*.2-fz*kick+rz*sd*Math.random()*(1+sk*2);DU.vy[j]=.6+Math.random()*1.2;
+        DU.age[j]=0;DU.life[j]=1.1+Math.random()*.9+sk*.6;DU.s[j]=.6;DU.s1[j]=2.6+sk*3+Math.random()*1.4;DU.al[j]=(.3+.25*sk)*loose;
+        const m=.3,r=1-m;DU.c[j*3]=c[0]*r+.9*m;DU.c[j*3+1]=c[1]*r+.82*m;DU.c[j*3+2]=c[2]*r+.7*m}}}
+  for(let j=0;j<DN;j++){if(DU.age[j]>=DU.life[j]){DU.a[j]=0;DU.s[j]=0;continue}
+    DU.age[j]+=dt;const u=Math.min(1,DU.age[j]/DU.life[j]),d=Math.exp(-dt*1.6);DU.vx[j]*=d;DU.vz[j]*=d;DU.vy[j]*=Math.exp(-dt*1.2);
+    DU.p[j*3]+=DU.vx[j]*dt;DU.p[j*3+1]+=DU.vy[j]*dt;DU.p[j*3+2]+=DU.vz[j]*dt;
+    DU.s[j]=.6+(DU.s1[j]-.6)*Math.sqrt(u);DU.a[j]=DU.al[j]*(1-u)*Math.min(1,DU.age[j]*8)}
+  dustGe.attributes.position.needsUpdate=dustGe.attributes.color.needsUpdate=dustGe.attributes.aSize.needsUpdate=dustGe.attributes.aAlpha.needsUpdate=true;
+  dustMat.uniforms.uScale.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360))}
 function tick(dt){
   for(let i=GS.timers.length-1;i>=0;i--){const t=GS.timers[i];t.t-=dt;if(t.t<=0){GS.timers.splice(i,1);t.fn()}}
   if(!ST||!pCar)return;
@@ -844,7 +866,7 @@ function tick(dt){
       const sl=Math.abs(C.vr)>5.5&&Math.abs(C.vf)>14&&!C.air;if(sl){if(!C._sl)C._wallD=0;C._sl=(C._sl||0)+dt}else{if(C._sl>.7&&!C._wallD){const bn=Math.min(2.5,C._sl*.7);tl+=bn;GS.drift=(GS.drift||0)+bn;flash('DRIFT<br><small>+'+bn.toFixed(1)+' SECONDS</small>',900,'y');if(ac)beep(1000,.08)}C._sl=0}}
     callNotes();note();hudUpdate();ensureChunks(C.x,C.z,2,3);
     themeTick(dt);const tf=tunnelFactor(C.idx);lightFor(tf);
-    poseCar(dt);rivalPose(dt);animSpectators(performance.now()/1000,C.x,C.z,cam.position.x,cam.position.z);updFlames(dt);
+    poseCar(dt);rivalPose(dt);animSpectators(performance.now()/1000,C.x,C.z,cam.position.x,cam.position.z);updFlames(dt);updDust(dt);
     if(ac&&gainN){const f=AUD.ef,t=ac.currentTime;osc1.frequency.setTargetAtTime(f,t,.04);osc2.frequency.setTargetAtTime(f*.5,t,.04);filt.frequency.setTargetAtTime((400+f*8*(.5+.5*C.thr))*AUD.lp,t,.05);gainN.gain.setTargetAtTime(play?.05+C.thr*.06:0,t,.1);nGain.gain.setTargetAtTime(Math.abs(C.vr)>2&&!C.air?clamp((Math.abs(C.vr)-2)/8,0,1)*.08:0,t,.05)}if(ac&&AUD.fx)audUpdate(dt,play)}else if(ac&&AUD.fx)audMute()
 }
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__pause&&!PAUSED)tick(dt);R.render(scene,cam)}
