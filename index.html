@@ -101,6 +101,7 @@ body.touched #whint{display:none}@keyframes pulse{50%{opacity:.35}}
 .ped small{font-size:10px;letter-spacing:.12em;opacity:.8;margin-top:3px}
 #pB{height:calc(var(--pw)*1.15)}#pG{height:calc(var(--pw)*2);border-color:#7ef2a0cc;background:repeating-linear-gradient(0deg,#173a28 0 9px,#1e4a34 9px 12px)}
 #pB.on{background:#d7192add;border-color:#fff;transform:translateY(5px) scaleY(.94)}#pG.on{background:#2f9e4fee;border-color:#fff;transform:translateY(6px) scaleY(.95)}
+#pB.hb{background:#ffd400ee;border-color:#fff;color:#0b1220}
 #hbi{position:absolute;left:50%;bottom:calc(var(--wh)*1.1 + 36px);transform:translateX(-50%);padding:2px 14px;border-radius:20px;background:#ffd400;color:#0b1220;font-weight:800;letter-spacing:.14em;font-size:15px;display:none}
 body.hbon #hbi{display:block}
 @media(orientation:portrait){#touch{--wh:min(46vw,230px);--pw:min(17vw,84px)}body.touch #spdB{bottom:auto;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));transform:none;width:96px;height:96px}body.touch #gearN{font-size:30px;top:24%}body.touch #spdN b{font-size:24px}body.touch #spdN{bottom:20px}.ped{font-size:13px}.ped small{font-size:9px;letter-spacing:.06em}}
@@ -118,7 +119,7 @@ body.hbon #hbi{display:block}
 <div class="hud" id="msg"></div>
 <div class="hud" id="prog"><canvas id="progC" width="900" height="44"></canvas></div>
 <div id="banner"><span id="banT"></span><small id="banS"></small></div>
-<div id="touch" aria-hidden="true"><div id="wheelZ"><svg id="wheel" viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#10151f" stroke-width="22"/><circle r="86" fill="none" stroke="#2b3447" stroke-width="16"/><path d="M-86 0A86 86 0 0 1 -43 -74.5" fill="none" stroke="#fff3" stroke-width="3" stroke-linecap="round"/><path d="M-12 -97 L12 -97 L10 -75 L-10 -75Z" fill="#ffd400"/><path d="M-80 -6 H-24 L-14 -18 H14 L24 -6 H80 V10 H28 L18 70 H-18 L-28 10 H-80Z" fill="#1c2334" stroke="#4a5672" stroke-width="3" stroke-linejoin="round"/><circle r="22" fill="#d7192a" stroke="#fff" stroke-width="3"/><text y="7" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="sans-serif">HH</text></svg><div id="whint">Turn the wheel</div></div><div id="hbi">HANDBRAKE</div><div id="pedals"><div class="ped" id="pB">BRAKE<small>+ TURN = SLIDE</small></div><div class="ped" id="pG">GAS</div></div></div>
+<div id="touch" aria-hidden="true"><div id="wheelZ"><svg id="wheel" viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#10151f" stroke-width="22"/><circle r="86" fill="none" stroke="#2b3447" stroke-width="16"/><path d="M-86 0A86 86 0 0 1 -43 -74.5" fill="none" stroke="#fff3" stroke-width="3" stroke-linecap="round"/><path d="M-12 -97 L12 -97 L10 -75 L-10 -75Z" fill="#ffd400"/><path d="M-80 -6 H-24 L-14 -18 H14 L24 -6 H80 V10 H28 L18 70 H-18 L-28 10 H-80Z" fill="#1c2334" stroke="#4a5672" stroke-width="3" stroke-linejoin="round"/><circle r="22" fill="#d7192a" stroke="#fff" stroke-width="3"/><text y="7" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="sans-serif">HH</text></svg><div id="whint">Turn the wheel</div></div><div id="hbi">HANDBRAKE</div><div id="pedals"><div class="ped" id="pB">BRAKE<small>HOLD = HANDBRAKE</small></div><div class="ped" id="pG">GAS</div></div></div>
 <button class="hud" id="quit" aria-label="Quit to menu">☰</button>
 <button id="tcam" aria-label="Change camera">◉</button>
 <button id="tres" aria-label="Back on the road">↺</button>
@@ -528,7 +529,7 @@ addEventListener('keyup',e=>{K[e.code]=0});
  window.resetWheel=()=>{pid=null;ang=0;draw()}}
 {const P=$('#pedals'),pB=$('#pB'),pG=$('#pG'),ptr=new Map();
  const hit=(e)=>{for(const [el,k] of [[pG,'g'],[pB,'b']]){const r=el.getBoundingClientRect(),m=12;if(e.clientX>=r.left-m&&e.clientX<=r.right+m&&e.clientY>=r.top-40&&e.clientY<=r.bottom+m)return k}return null};
- const sync=()=>{const v=[...ptr.values()];K.tup=v.includes('g')?1:0;K.tdn=v.includes('b')?1:0;pG.classList.toggle('on',!!K.tup);pB.classList.toggle('on',!!K.tdn)};
+ const sync=()=>{const v=[...ptr.values()];K.tup=v.includes('g')?1:0;const bd=v.includes('b')?1:0;if(bd&&!K.tdn)K.tbT=performance.now();K.tdn=bd;pG.classList.toggle('on',!!K.tup);pB.classList.toggle('on',!!K.tdn)};
  P.addEventListener('pointerdown',e=>{if(PAUSED)return;e.preventDefault();try{P.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,hit(e));sync()});
  P.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId)){ptr.set(e.pointerId,hit(e));sync()}});
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>P.addEventListener(t,e=>{ptr.delete(e.pointerId);sync()}));
@@ -655,8 +656,8 @@ function inputs(){let up=K.ArrowUp||K.KeyW,dn=K.ArrowDown||K.KeyS,lt=K.ArrowLeft
   if(TOUCH){up=K.tup||up;dn=dn||K.tdn}let ax=K.tax!=null?K.tax:(rt2?1:0)-(lt?1:0);
   if(AUTO)return autoDrive();
   up=typeof up==='number'?up:+!!up;
-  // touch has no handbrake button: braking while the wheel is turned hard at speed flicks the handbrake
-  if(TOUCH){const on=!!K.tdn&&C.vf>9&&Math.abs(ax)>(hbT?.3:.5);if(on!==hbT){hbT=on;document.body.classList.toggle('hbon',on)}if(hbT)hb=true}
+  // touch has no handbrake button: a long press on the brake (held past ~0.28 s) pulls the handbrake; a quick tap is just the brake
+  if(TOUCH){const on=!!K.tdn&&C.vf>3&&performance.now()-K.tbT>280;if(on!==hbT){hbT=on;document.body.classList.toggle('hbon',on);$('#pB').classList.toggle('hb',on)}if(hbT)hb=true}
   if(ASSISTS[LV].sp&&!C.air&&GS.mode==='run'){const vm=aidSpeed()*(hb?1.3:1);if(C.vf>vm){up=Math.min(up,clamp(1-(C.vf-vm)/2.5,0,1));if(C.vf>vm*1.05&&C.vf>8)dn=true}}
   return{up,dn:!!dn,hb:!!hb,ax}}
 function step(dt,inp){
@@ -763,7 +764,7 @@ function startStage(quick){GS.mode='load';showCard(`<div class="in"><h2>HANDBRAK
     rt=0;cpDone=0;finT=0;tl=SECT[0];GS.drift=0;curSplits=[];pbSplits=null;try{pbSplits=JSON.parse(store.get('r90-splits-'+ST.id)||'null')}catch(e){}
     GS.mode='intro';const begin=()=>{ga('level_start',Object.assign(gaStage(),{car:store.get('r90-car')||'imp',assist:LV}));hideCard();GS.mode='count';countdown=quick?2.6:3.4;document.body.classList.add('playing');audioStart();if(ac&&ac.state==='suspended')ac.resume()};
     if(quick){begin();return}
-    showCard(`<div class="in"><h2>ONE STAGE · ${(ST.len/1000).toFixed(1)} KM · ${SL.length} LANDSCAPES</h2><h1>${ST.name}</h1><p>No laps: chase the rival car and race the clock from checkpoint to checkpoint. Each checkpoint adds time and the landscape changes behind it: ${SL.map(s=>s.d.name[0]+s.d.name.slice(1).toLowerCase()).join(', then ')}.</p><canvas class="map" id="mapC" width="560" height="220"></canvas><p style="margin:0 0 6px">You start with <b>${Math.round(tl)} seconds</b>. Reach the finish before the clock hits zero.</p>${aidHTML()}<div class="row"><button class="go" id="go">Start</button></div><div class="keys tonly">Turn the wheel with your left thumb · GAS and BRAKE pedals on the right · hold BRAKE and turn hard to slide round hairpins</div></div>`);
+    showCard(`<div class="in"><h2>ONE STAGE · ${(ST.len/1000).toFixed(1)} KM · ${SL.length} LANDSCAPES</h2><h1>${ST.name}</h1><p>No laps: chase the rival car and race the clock from checkpoint to checkpoint. Each checkpoint adds time and the landscape changes behind it: ${SL.map(s=>s.d.name[0]+s.d.name.slice(1).toLowerCase()).join(', then ')}.</p><canvas class="map" id="mapC" width="560" height="220"></canvas><p style="margin:0 0 6px">You start with <b>${Math.round(tl)} seconds</b>. Reach the finish before the clock hits zero.</p>${aidHTML()}<div class="row"><button class="go" id="go">Start</button></div><div class="keys tonly">Turn the wheel with your left thumb · GAS and BRAKE pedals on the right · long-press BRAKE for the handbrake</div></div>`);
     bindAids(card);drawMap($('#mapC'));$('#go').onclick=begin;$('#go').focus()},30)}
 const ord=n=>{const m=n%100;if(m>=11&&m<=13)return'th';return['th','st','nd','rd'][n%10]||'th'};
 function drawMap(c){if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height,G0=GRID0/ds,Lp=Math.round(ST.len/ds);let a=1e9,b=-1e9,c1=1e9,d=-1e9;
@@ -797,7 +798,7 @@ function title(){GS.mode='title';document.body.classList.remove('playing');dispo
     <div class="row"><button class="go" id="start">Start</button></div>
     <table><tr><td>Best time</td><td class="stars">${(m=>m<3?medalTag(m)+' ':'')(bestMedal('rally'))}${(b=>b?`<span style="color:#fff;letter-spacing:0;font-size:.8em">${fmt(b)}</span>`:'<span style="color:#fff;letter-spacing:0;font-size:.8em">none yet</span>')(parseFloat(store.get('r90-best-rally')))}</td></tr></table>
     <div class="row" id="carRow" role="group" aria-label="Choose your car">${CARS.map(c=>`<button data-car="${c.id}" aria-pressed="${c.id===sel}">${c.short}</button>`).join('')}</div><div class="keys" id="carNote"></div>${aidHTML()}
-    <div class="keys konly">↑/W gas · ↓/S brake · ←→/AD steer · Space handbrake (slides the tail round hairpins) · C camera · R back on road (−3 s) · Esc pause</div><div class="keys tonly">Left thumb: turn the wheel · right thumb: GAS and BRAKE (no auto throttle) · hold BRAKE and turn hard to slide round hairpins · ↺ back on road</div></div>`);
+    <div class="keys konly">↑/W gas · ↓/S brake · ←→/AD steer · Space handbrake (slides the tail round hairpins) · C camera · R back on road (−3 s) · Esc pause</div><div class="keys tonly">Left thumb: turn the wheel · right thumb: GAS and BRAKE (no auto throttle) · long-press BRAKE for the handbrake · ↺ back on road</div></div>`);
   const note=()=>$('#carNote').textContent=carDef.short+': '+carDef.note;note();card.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{ga('select_content',{content_type:'car',item_id:b.dataset.car});selectCar(b.dataset.car);card.querySelectorAll('[data-car]').forEach(x=>x.setAttribute('aria-pressed',x===b));note()});
   bindAids(card);$('#start').onclick=()=>{hideCard();startRun()};$('#start').focus()}
 document.head.insertAdjacentHTML('beforeend','<style>body.touch .konly{display:none}body:not(.touch) .tonly{display:none}</style>');

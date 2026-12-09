@@ -14,7 +14,7 @@ Three driver-aid levels, chosen on the title screen, the stage card and the paus
 | Pro | none | none | light | raw |
 
 - Road assist fades out as you push the stick, so you always have full authority.
-- **Handbrake** (Space on keyboard; brake + hard turn on touch) holds a controlled drift (slip angle about 20 to 35 degrees) instead of a spin. A clean slide of 0.7 s or more pays a time bonus in Championship ("DRIFT +1.4 SECONDS").
+- **Handbrake** (Space on keyboard; long-press brake on touch) holds a controlled drift (slip angle about 20 to 35 degrees) instead of a spin. A clean slide of 0.7 s or more pays a time bonus in Championship ("DRIFT +1.4 SECONDS").
 - Walls scrub speed and push the car back parallel to the road rather than bouncing it around.
 
 Automated checks (`bot` driving through the same inputs a thumb produces; 3 skill levels, 3 stages): with the old handling a "good" bot hit walls 7 to 20 times per stage and spun out 10 times on Desert, a novice bot 17 to 25 walls and up to 15 spins; with Relaxed aids novice bots average 0.5 to 4 wall touches per stage and no spins, and finish in 1.07 to 1.16 times the reference time.
@@ -24,7 +24,7 @@ A solid chase car with a red RIVAL tag runs the stage on its own pace timetable 
 
 ## Controls
 - **Keyboard:** arrows/WASD steer, gas and brake; Space handbrake; C camera; R back on road (-3 s); Esc pause.
-- **Touch (mobile first):** a steering wheel for the left thumb (turn it, it springs back to centre), **BRAKE** and **GAS** pedals for the right thumb. No auto throttle and no handbrake button: hold BRAKE and turn the wheel hard at speed to flick the handbrake. Top: pause, camera and back on road. Landscape and portrait layouts, safe-area insets for notches. The game pauses if the app goes to the background.
+- **Touch (mobile first):** a steering wheel for the left thumb (turn it, it springs back to centre), **BRAKE** and **GAS** pedals for the right thumb. No auto throttle and no handbrake button: tap BRAKE to brake, long-press it for the handbrake. Top: pause, camera and back on road. Landscape and portrait layouts, safe-area insets for notches. The game pauses if the app goes to the background.
 - **Pause menu:** resume, restart stage (instant, no intro card), camera, quit.
 
 ## Keep-playing loop
