@@ -416,8 +416,39 @@ const clouds=new THREE.Group(),cloudMat=toon();scene.add(clouds);
 const car={vy:0,vyG:0,air:false,gy:0,x:0,z:0,y:0,H:0,vx:0,vz:0,w:0,grip:8.5,thr:0,s:0,sd:0,roadTh:0,roadK:0,vf:0,vl:0,steerV:0,roll:0,pitch:0,lat:0,lon:0,hit:0,airLift:0,slide:0,wheelSpin:0};
 const wheelGeo=(()=>{const wb=new Bld(0,0),yel=C('#ffd21f'),wh=C('#f4efe2');wb.add(T.cylX,MX(0,0,0,.32,.38,.38),C('#201c28'));wb.add(T.cylX,MX(0,0,0,.34,.23,.23),yel);wb.add(T.box,MX(0,-.01,0,.36,.07,.42),wh);wb.add(T.box,MX(0,-.01,0,.36,.42,.07),wh);return wb.geo()})();
 const carGeoCache={};
+function stratosGeo(){
+ const W=C('#f4efe2'),G=C('#0b7a43'),R=C('#d0262b'),Y=C('#ffd21f'),D=C('#24202e'),GL=C('#1b2748'),L=C('#fff6a8'),S=C('#8d8a96'),b=new Bld(0,0);
+ // tub: green sills, white upper body
+ b.add(T.box,MX(0,.14,0,1.76,.3,3.9),G);b.add(T.box,MX(0,.4,0,1.8,.36,3.9),W);
+ // short wedge nose, sloping bonnet, green chin splitter
+ b.add(T.box,MX(0,.6,-1.5,1.74,.2,1.0),W);b.add(T.box,MX(0,.7,-1.15,1.7,.1,1.5,0,.17),W);
+ b.add(T.box,MX(0,.1,-1.98,1.8,.22,.34),G);b.add(T.box,MX(0,.08,-2.03,1.86,.07,.3),D);
+ // bonnet stripes: red centre, green edges
+ b.add(T.box,MX(0,.76,-1.25,.34,.03,1.5,0,.17),R);b.add(T.box,MX(-.3,.765,-1.25,.14,.03,1.5,0,.17),G);b.add(T.box,MX(.3,.765,-1.25,.14,.03,1.5,0,.17),G);
+ // cabin pushed forward: raked screen, big glass, green roof
+ b.add(T.frus4,MX(0,.76,-.45,1.56,.5,1.5),GL);b.add(T.box,MX(0,1.25,-.45,1.2,.07,.85),G);b.add(T.box,MX(0,1.3,-.45,.34,.03,.55),R);
+ b.add(T.box,MX(-.78,.76,-.45,.08,.46,.9),G);b.add(T.box,MX(.78,.76,-.45,.08,.46,.9),G);
+ // roof scoop and engine cover with red/white/green louvres
+ b.add(T.box,MX(0,1.0,.5,.8,.14,.45),G);b.add(T.box,MX(0,.76,1.1,1.62,.24,1.7),W);
+ [.5,.7,.9,1.1,1.3,1.5].forEach((z,i)=>b.add(T.box,MX(0,.99,z,1.34,.04,.12),i%2?G:R));
+ b.add(T.box,MX(0,.8,1.0,.34,.2,1.6),G);
+ // rear: tail panel, bumper, big wing
+ b.add(T.box,MX(0,.32,1.9,1.8,.45,.2),W);b.add(T.box,MX(0,.1,2.0,1.8,.2,.2),D);
+ b.add(T.box,MX(-.88,.95,1.82,.08,.32,.4),G);b.add(T.box,MX(.88,.95,1.82,.08,.32,.4),G);b.add(T.box,MX(0,1.2,2.02,1.96,.08,.55,0,-.12),G);
+ // wide flared arches with dark liners
+ [-1.2,1.2].forEach(z=>[-1,1].forEach(sx=>{b.add(T.box,MX(sx*.96,.3,z,.22,.4,1.0),W);b.add(T.box,MX(sx*.86,.52,z,.06,.12,.9),D)}));
+ // door stripe and mudflaps
+ b.add(T.box,MX(-.905,.55,-.2,.02,.16,.9,0,0,0),G);b.add(T.box,MX(.905,.55,-.2,.02,.16,.9),G);
+ [-1,1].forEach(sx=>b.add(T.box,MX(sx*.92,.04,1.68,.04,.34,.38),S));
+ // four driving lamps and headlamps
+ b.add(T.box,MX(0,.6,-1.96,1.5,.2,.14),D);
+ [-.54,-.18,.18,.54].forEach(x=>b.add(T.box,MX(x,.62,-2.04,.26,.26,.1),L));
+ [-.72,.72].forEach(x=>b.add(T.box,MX(x,.78,-1.92,.2,.14,.1),L));
+ return b.geo()}
 function makeCarModel(key,bodyHex,accHex,wing){
+ const ST=key==='player';
  let bg=carGeoCache[key];
+ if(!bg&&ST)bg=carGeoCache[key]=stratosGeo();
  if(!bg){const blue=C(bodyHex),yel=C(accHex),dark=C('#24202e'),wh=C('#f4efe2'),glass=C('#1b2748'),red=C('#a01818'),lamp=C('#fff6a8'),b=new Bld(0,0);
   b.add(T.box,MX(0,.32,0,1.9,.58,4.2),blue);b.add(T.frus4,MX(0,.9,-1.25,1.86,.24,1.5),blue);b.add(T.frus4,MX(0,.9,.7,1.84,.2,1.6),blue);
   b.add(T.frus4,MX(0,.9,.15,1.62,.62,2.1),glass);b.add(T.box,MX(0,1.5,.15,1.05,.08,1.25),wh);b.add(T.box,MX(0,1.57,.15,.5,.14,.5),yel);
@@ -430,12 +461,13 @@ function makeCarModel(key,bodyHex,accHex,wing){
   b.add(T.box,MX(-.97,.12,-.1,.12,.2,3.0),dark);b.add(T.box,MX(.97,.12,-.1,.12,.2,3.0),dark);
   bg=carGeoCache[key]=b.geo()}
  const root=new THREE.Group(),body=new THREE.Group(),ws=[];root.add(body);body.add(inked(bg));
- [[-.95,-1.4],[.95,-1.4],[-.95,1.35],[.95,1.35]].forEach(([x,z],k)=>{const hold=new THREE.Group();hold.position.set(x,.38,z);const spin=new THREE.Group();spin.add(inked(wheelGeo));hold.add(spin);body.add(hold);ws.push({hold,spin,front:k<2})});
+ const WP=ST?[[-1.0,-1.2],[1.0,-1.2],[1.0,1.2],[-1.0,1.2]]:[[-.95,-1.4],[.95,-1.4],[-.95,1.35],[.95,1.35]];
+ WP.forEach(([x,z],k)=>{const hold=new THREE.Group();hold.position.set(x,.38,z);const spin=new THREE.Group();spin.add(inked(wheelGeo));hold.add(spin);body.add(hold);ws.push({hold,spin,front:k<2})});
  return{root,body,ws}}
 const PM=makeCarModel('player','#2457ff','#ffd21f',true),carRoot=PM.root,carBody=PM.body,wheels=PM.ws;scene.add(carRoot);
 let flames=[],tailMat,shadow;
-{tailMat=new THREE.MeshBasicMaterial({color:0x7a1010});[-.62,.62].forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.1),tailMat);m.position.set(x,.58,2.19);carBody.add(m)});
- const fm=new THREE.MeshBasicMaterial({color:0xff9a1f});[-.5,.5].forEach(x=>{const m=new THREE.Mesh(new THREE.ConeGeometry(.2,1.3,5),fm);m.rotation.x=-PI/2;m.position.set(x,.35,2.8);m.visible=false;carBody.add(m);flames.push(m)});
+{tailMat=new THREE.MeshBasicMaterial({color:0x7a1010});[-.62,.62].forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.1),tailMat);m.position.set(x,.5,2.1);carBody.add(m)});
+ const fm=new THREE.MeshBasicMaterial({color:0xff9a1f});[-.5,.5].forEach(x=>{const m=new THREE.Mesh(new THREE.ConeGeometry(.2,1.3,5),fm);m.rotation.x=-PI/2;m.position.set(x,.3,2.7);m.visible=false;carBody.add(m);flames.push(m)});
  shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.5,4.8).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x1a1030,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));scene.add(shadow)}
 // ================= traffic + road obstacles =================
 const ents=[];
