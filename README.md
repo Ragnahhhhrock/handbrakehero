@@ -1,6 +1,6 @@
 # Handbrake Hero: Rally 90s Championship
 
-A browser rally game (three.js, single `index.html`): **one seamless 4.6 km stage, no laps and no practice mode.** You race the clock from checkpoint to checkpoint, like Sega OutRun. Each checkpoint adds time, and the landscape changes behind it: Desert, then Forest, then Mountain, then a dusk Lakeside finish. Play: serve the folder (`python3 -m http.server`) and open `index.html`.
+A browser rally game (three.js, single `classic.html` (the previous version, now superseded by the Cel Edition at `index.html`)): **one seamless 4.6 km stage, no laps and no practice mode.** You race the clock from checkpoint to checkpoint, like Sega OutRun. Each checkpoint adds time, and the landscape changes behind it: Desert, then Forest, then Mountain, then a dusk Lakeside finish. Play: serve the folder (`python3 -m http.server`) and open `classic.html`.
 
 ## Driving model and driver aids
 The stick (or thumb drag) sets **how hard you want to corner**, as a fraction of the grip the tyres have, rather than a raw steering angle. A controller turns that into a target yaw rate and sets the front wheels (feed-forward plus feedback), so full stick can never exceed grip and the car does not snap sideways. Previously full lock was about five times what the tyres could use at speed, which made only the first 20% of the stick usable and was the main reason the game felt unforgiving.
@@ -43,7 +43,7 @@ Liveries are original colour schemes in team colours, with no sponsor logos or w
 The earlier stage built from real road and elevation data is still here as `turini.html` (needs `track.json`; see `tools/` for the data pipeline). Road © OpenStreetMap contributors (ODbL), elevation EU-DEM via OpenTopoData.
 
 ## The stage: one road, four landscapes
-The four old stage definitions are now *sections* of a single point-to-point road (`SECS`, laid end to end by `layRoute` in `index.html`). `layRoute` is a seeded search over corner directions that keeps the road clear of itself. Checkpoints sit on the section boundaries; elevation and road width are blended across them. After each checkpoint the terrain colours, trees, rock banks, sky, fog and light blend into the next section's look over about 90 m, and the distant mountains rise and sink. The clock starts at about 54 s, and each checkpoint adds 53 to 70 s (reference-driver time x 1.2 plus slack).
+The four old stage definitions are now *sections* of a single point-to-point road (`SECS`, laid end to end by `layRoute` in `classic.html`). `layRoute` is a seeded search over corner directions that keeps the road clear of itself. Checkpoints sit on the section boundaries; elevation and road width are blended across them. After each checkpoint the terrain colours, trees, rock banks, sky, fog and light blend into the next section's look over about 90 m, and the distant mountains rise and sink. The clock starts at about 54 s, and each checkpoint adds 53 to 70 s (reference-driver time x 1.2 plus slack).
 
 ## History
 The repo began as Endless Hairpins, a single mountain pass of nothing but hairpins; that build was replaced by the Rally 90s Championship (see git history).
@@ -54,5 +54,5 @@ Top speeds are 64/58/50/45 m/s (Desert/Forest/Mountain/Lakeside), the drag model
 ## Traffic
 Six slower cars (about 50-62% of the safe-speed profile) are spread along the stage on alternating sides of the road. They are solid and exchange impulses with you like the rival does. They step aside for a car coming up behind them and for each other, and vanish at the finish.
 
-## Cel Edition prototype (`cel.html`)
-A separate single-file prototype: cel-shaded, chase view only, lo-fi chunky low-poly look. One endless procedural road, checkpoint to checkpoint against the clock, landscape changes after each checkpoint (desert, forest, alpine, sunset coast, neon night). Same touch layout (wheel, gas, brake; long-press brake = handbrake). One car. Open `cel.html` (add `?bot` to watch the autopilot).
+## Cel Edition (the homepage, `index.html`)
+Cel-shaded, chase view only, lo-fi chunky low-poly look. One endless procedural road, checkpoint to checkpoint against the clock; the landscape changes after each checkpoint (desert, forest, alpine, sunset coast, neon night). Co-driver pace notes appear as notifications for corners, jumps, traffic and rocks. AI traffic cars share the road, there are jumps, and the road never crosses itself. Touch layout: wheel, gas, brake (long-press brake = handbrake). The previous version with the car picker, rival and driver-aid levels lives at `classic.html`. Design system: `docs/design-system.md`. Add `?bot` to watch the autopilot.
