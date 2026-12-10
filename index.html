@@ -626,8 +626,15 @@ document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(sil
 function audioStart(){if(ac||Q.has('mute'))return;try{ac=new(window.AudioContext||window.webkitAudioContext)();eo=ac.createOscillator();eo.type='sawtooth';ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=700;eg=ac.createGain();eg.gain.value=0;eo.connect(ef);ef.connect(eg);eg.connect(ac.destination);eo.start();
  const bf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=bf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const ns=ac.createBufferSource();ns.buffer=bf;ns.loop=true;nf=ac.createBiquadFilter();nf.type='bandpass';nf.frequency.value=2200;ng=ac.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(ac.destination);ns.start()}catch(e){ac=null}}
 function beep(f,d,v){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=v||.08;o.connect(g);g.connect(ac.destination);o.start();g.gain.setValueAtTime(v||.08,ac.currentTime+d*.7);g.gain.linearRampToValueAtTime(0,ac.currentTime+d);o.stop(ac.currentTime+d+.02)}catch(e){}}
+// looping anthem (gapless via Web Audio), audible only during a run
+let mg=null,mBuf=null,mSrc=null,mLoad=0;
+function musicUpdate(run){if(!ac)return;
+ if(!mg){mg=ac.createGain();mg.gain.value=0;mg.connect(ac.destination)}
+ if(!mBuf&&!mLoad){mLoad=1;fetch('audio/anthem.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{mBuf=b}).catch(()=>{mLoad=2})}
+ if(mBuf&&!mSrc){mSrc=ac.createBufferSource();mSrc.buffer=mBuf;mSrc.loop=true;mSrc.connect(mg);mSrc.start(0)}
+ mg.gain.setTargetAtTime(run?.45:0,ac.currentTime,.25)}
 function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=Math.abs(car.vf),gears=[0,15,27,39,52,70];let gi=0;while(gi<5&&v>gears[gi+1])gi++;const rpm=clamp((v-gears[gi])/(gears[gi+1]-gears[gi]),0,1);
- eo.frequency.value=48+rpm*95+gi*4+car.thr*20;eg.gain.value=run?.035+.05*car.thr:0;ef.frequency.value=500+car.thr*900+rpm*400;
+ musicUpdate(run);eo.frequency.value=48+rpm*95+gi*4+car.thr*20;eg.gain.value=run?.035+.05*car.thr:0;ef.frequency.value=500+car.thr*900+rpm*400;
  const sl=clamp((Math.abs(car.vl)-2.5)/8,0,1)*(v>6?1:0);const sfc=car.sf||SURFS.tarmac,lz=sfc.rough&&v>6?(.015+.03*clamp(v/55,0,1))*(sfc.nf<.6?.6:1):0;ng.gain.value=run?Math.max(sl*.07,(Math.abs(car.sd)>CFG.hw+.3&&v>5?.05:0),lz):0;nf.frequency.value=(1800+sl*1200)*sfc.nf}
 
 // ================= game state =================
