@@ -93,6 +93,16 @@ body.hbon #hbi{display:block}
 #pB.cue{outline:5px solid var(--y);outline-offset:5px;animation:pedcue .3s steps(2) infinite}
 @keyframes pedcue{50%{outline-color:var(--r);margin-bottom:6px}}
 @media(orientation:portrait){#touch{--wh:min(46vw,230px);--pw:min(17vw,84px)}.ped{font-size:13px}#hTime b{font-size:38px}.box b{font-size:26px}#hSpd b{font-size:30px}}
+/* ---- home screen: animated how-to demo ---- */
+#card .tg{display:flex;flex-direction:column}
+#card .demo{margin:8px 0 6px}
+#card .demo svg{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
+.how{list-style:none;margin:4px 0 12px;padding:0;text-align:left;font:700 14px/1.25 system-ui,sans-serif;font-style:normal}
+.how li{display:flex;gap:9px;align-items:center;margin:6px 0}
+.how .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--y);border:2px solid var(--ink);display:grid;place-items:center;font:900 12px/1 system-ui,sans-serif;font-style:normal}
+.how li.hl{color:var(--r)}
+#dcap{font:900 italic 15px "Arial Black",Impact,system-ui,sans-serif}
+@media(max-height:500px) and (orientation:landscape){#card .in{max-width:780px}#card .tg{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:center;text-align:left}#card .tgh{grid-column:1;grid-row:1}#card .tgd{grid-column:2;grid-row:1/4}#card .tgt{grid-column:1;grid-row:2}#card .tg h1,#card .tg h2{text-align:center}.how{font-size:12px;margin:2px 0 6px}.how li{margin:3px 0}}
 @media(max-height:500px){#card{padding:8px}#card .in{padding:8px 14px}#card h1{font-size:26px;margin:0 0 4px}#card h1 br{display:none}#card p{font-size:12px;margin:3px 0 6px}button.go{font-size:20px;padding:6px 20px}#cue{top:20%;padding:4px 14px 6px;border-width:3px;box-shadow:4px 4px 0 var(--ink)}#cue b{font-size:clamp(18px,6.5vh,32px)}#cue small{font-size:10px;margin-top:3px}#touch{--wh:min(62vh,200px);--pw:min(14vw,74px)}.box b{font-size:24px}#hTime b{font-size:34px}}
 </style>
 </head>
@@ -528,8 +538,62 @@ function newRun(){
 function startRun(){unlockAudio();newRun();spawnField();posLast=FIELD;finalPos=FIELD;hideCard();state='count';countT=3.4;audioStart();msg('READY','HOLD BRAKE = HANDBRAKE');say('Get ready. Fifteenth on the grid.',3)}
 function endRun(){state='over';overT=0;finalPos=racePos();if(maxS>best){best=maxS;store.set('hh-cel-best',String(Math.round(best)))}}
 function showOver(){const d=Math.round(maxS);card(`<h2>THE CLOCK WON</h2><h1>TIME UP!</h1><div class="stats"><div><small>CHECKPOINTS</small><b>${cpDone}</b></div><div><small>DISTANCE</small><b>${(d/1000).toFixed(2)} km</b></div><div><small>BEST</small><b>${(best/1000).toFixed(2)} km</b></div><div><small>POSITION</small><b>${finalPos}/${FIELD}</b></div></div><button class="go" id="go">TRY AGAIN</button>`);$('#go').onclick=startRun}
-function showTitle(){clearEnts();card(`<h2>1990s RALLY · CEL EDITION</h2><h1>HANDBRAKE<br>HERO</h1><p>One endless road. Race the clock and 14 rivals from checkpoint to checkpoint. You start 15th: pass them all.</p><p><b>Hairpins:</b> tap BRAKE to slow down, then <b>HOLD BRAKE</b> (long press) for the handbrake and flick the car round. A big prompt and your co-driver tell you exactly when.</p><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${best?`<p style="margin:10px 0 0">BEST ${(best/1000).toFixed(2)} km</p>`:''}`);
- $('#go').onclick=startRun;$('#keysT').innerHTML=TOUCH?'Left thumb: turn the wheel · right thumb: GAS and BRAKE · <b>hold BRAKE</b> for the handbrake':'↑/W gas · ↓/S brake · ←→/AD steer · Space handbrake · R back on road (−3 s) · Esc pause'}
+const DEMO_SVG=`<svg id="demoSvg" viewBox="0 0 320 178" aria-label="Animated demo: tap brake, hold brake for handbrake, gas out of the hairpin">
+<rect width="320" height="178" fill="#7bd35b"/>
+<path d="M8 98H228C271 98 271 34 228 34H8" fill="none" stroke="#1a1030" stroke-width="32" stroke-linecap="butt"/>
+<path d="M8 98H228C271 98 271 34 228 34H8" fill="none" stroke="#4a4660" stroke-width="26"/>
+<path d="M8 98H228C271 98 271 34 228 34H8" fill="none" stroke="#ffd21f" stroke-width="2" stroke-dasharray="9 8"/>
+<g stroke="#1a1030" stroke-width="2"><rect x="286" y="22" width="14" height="9" rx="2" fill="#ffd21f"/><rect x="292" y="40" width="14" height="9" rx="2" fill="#ffd21f"/><rect x="293" y="58" width="14" height="9" rx="2" fill="#ffd21f"/><rect x="288" y="76" width="14" height="9" rx="2" fill="#ffd21f"/></g>
+<g id="dSign" transform="translate(176 120) scale(.75)"><path d="M0-15L15 10H-15Z" fill="#ff3b30" stroke="#1a1030" stroke-width="3" stroke-linejoin="round"/><path d="M0-7V3" stroke="#fff8e6" stroke-width="3"/><circle cy="7" r="1.6" fill="#fff8e6"/></g>
+<path id="dSkid" d="" fill="none" stroke="#1a1030" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="dSmoke"></g>
+<g id="dCar"><rect x="-11" y="-6" width="22" height="12" rx="4" fill="#ff3b30" stroke="#1a1030" stroke-width="2.5"/><rect x="1" y="-4" width="6" height="8" rx="1.5" fill="#1a1030"/><rect x="-9" y="-1.3" width="8" height="2.6" fill="#fff8e6"/></g>
+<g id="dFlame"><path d="M-12-2L-22 0L-12 2Z" fill="#ffd21f" stroke="#ff3b30" stroke-width="1"/></g>
+<rect x="0" y="130" width="320" height="48" fill="#1a1030"/>
+<g id="dWheel" transform="translate(40 154)"><circle r="17" fill="none" stroke="#fff8e6" stroke-width="5"/><path d="M-17 0H17M0 0V17" stroke="#fff8e6" stroke-width="4"/><circle r="4" fill="#ffd21f"/><rect x="-3" y="-21" width="6" height="8" fill="#ff3b30"/></g>
+<g id="dBrake" transform="translate(222 154)"><rect x="-26" y="-16" width="52" height="32" rx="7" fill="#ff3b30" stroke="#fff8e6" stroke-width="3"/><text y="5" text-anchor="middle" font-size="13" font-weight="900" font-style="italic" fill="#fff8e6" font-family="Arial Black,Impact,system-ui,sans-serif">BRAKE</text><circle id="dRing" r="22" cx="0" cy="0" fill="none" stroke="#ffd21f" stroke-width="3" stroke-dasharray="4 4" opacity="0"/></g>
+<g id="dGas" transform="translate(284 154)"><rect x="-24" y="-16" width="48" height="32" rx="7" fill="#2457ff" stroke="#fff8e6" stroke-width="3"/><text y="5" text-anchor="middle" font-size="13" font-weight="900" font-style="italic" fill="#fff8e6" font-family="Arial Black,Impact,system-ui,sans-serif">GAS</text></g>
+<text id="dCap" x="82" y="158" font-size="13" font-weight="900" font-style="italic" fill="#ffd21f" font-family="Arial Black,Impact,system-ui,sans-serif"></text>
+</svg>`;
+let demoRaf=0;
+function demoStart(){
+ cancelAnimationFrame(demoRaf);
+ const svg=document.getElementById('demoSvg');if(!svg)return;
+ const road=svg.querySelector('path'),L=road.getTotalLength(),$s=id=>svg.querySelector('#'+id);
+ const car=$s('dCar'),fl=$s('dFlame'),sk=$s('dSkid'),sm=$s('dSmoke'),wh=$s('dWheel'),br=$s('dBrake'),gs=$s('dGas'),ring=$s('dRing'),cap=$s('dCap'),sign=$s('dSign');
+ const T=6.6,KF=[[0,0],[1.5,.31],[2.0,.37],[3.7,.625],[4.6,.78],[5.7,1]];
+ const dist=t=>{for(let i=1;i<KF.length;i++)if(t<=KF[i][0]){const a=KF[i-1],b=KF[i],u=(t-a[0])/(b[0]-a[0]);return(a[1]+(b[1]-a[1])*u)*L}return L};
+ const CAPS=[[0,'1 · GAS'],[1.3,'2 · TAP BRAKE'],[2.0,'3 · HOLD BRAKE'],[3.7,'4 · GAS OUT!']];
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let t0=performance.now(),skid=[],puffs=[],lastPuff=0,capI=-1,lastT=0;
+ const press=(g,on)=>g.setAttribute('transform',g.getAttribute('transform').replace(/ scale\([^)]*\)/,'')+(on?' scale(.9)':''));
+ function frame(now){
+  if(!svg.isConnected){return}
+  let t=reduce?3.0:((now-t0)/1000)%T;
+  if(t<lastT){skid=[];sk.setAttribute('d','');sm.innerHTML='';puffs=[]}lastT=t;
+  const s=dist(t),pt=road.getPointAtLength(s),pt2=road.getPointAtLength(Math.min(L,s+1)),pt0=road.getPointAtLength(Math.max(0,s-1));
+  let ang=Math.atan2(pt2.y-pt0.y,pt2.x-pt0.x)*180/Math.PI;
+  const slide=t>2.0&&t<3.7?Math.sin(Math.PI*(t-2.0)/1.7):0;
+  ang-=38*Math.min(1,slide*1.6);
+  const fade=t>5.7?Math.max(0,1-(t-5.7)/.6):1;
+  car.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);car.style.opacity=fade;
+  const rad=ang*Math.PI/180,rx=pt.x-Math.cos(rad)*11,ry=pt.y-Math.sin(rad)*11;
+  const flame=(t>1.3&&t<2.0&&Math.floor(t*20)%2)||(t>3.7&&t<4.4&&Math.floor(t*24)%2);
+  fl.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);fl.style.opacity=flame?fade:0;
+  if(slide>.05&&now-lastPuff>55){lastPuff=now;skid.push([rx,ry]);sk.setAttribute('d','M'+skid.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'));
+   const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',rx.toFixed(1));c.setAttribute('cy',ry.toFixed(1));c.setAttribute('r',3);c.setAttribute('fill','#fff8e6');sm.appendChild(c);puffs.push({c,b:now})}
+  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i],a=(now-p.b)/600;if(a>=1){p.c.remove();puffs.splice(i,1)}else{p.c.setAttribute('r',3+a*7);p.c.setAttribute('opacity',(.8*(1-a)).toFixed(2))}}
+  const brakeOn=t>1.3&&t<3.7,gasOn=t<1.3||t>3.7&&t<5.7;
+  press(br,brakeOn);press(gs,gasOn);br.firstElementChild.setAttribute('fill',brakeOn?'#ff6a5f':'#ff3b30');gs.firstElementChild.setAttribute('fill',gasOn?'#5a82ff':'#2457ff');
+  ring.setAttribute('opacity',t>2.0&&t<3.7?1:0);ring.setAttribute('transform',`rotate(${(now/6)%360})`);
+  const wa=t>2.0&&t<3.7?-50*Math.min(1,slide*3):(t>3.7&&t<4.6?-50*Math.max(0,1-(t-3.7)/.9):0);wh.setAttribute('transform',`translate(40 154) rotate(${wa.toFixed(1)})`);
+  sign.style.opacity=t<1.8?1:0;
+  let ci=0;for(let i=0;i<CAPS.length;i++)if(t>=CAPS[i][0])ci=i;if(ci!==capI){capI=ci;cap.textContent=CAPS[ci][1]}
+  demoRaf=requestAnimationFrame(frame)}
+ demoRaf=requestAnimationFrame(frame)}
+function showTitle(){clearEnts();const h=TOUCH?['Left thumb turns the <b>WHEEL</b>. Right thumb: <b>GAS</b> and <b>BRAKE</b>.','<b>TAP BRAKE</b> to slow down for a hairpin.','Then <b>HOLD BRAKE</b> (long press) for the <b>handbrake</b> and flick the car round.']:['<b>↑/W</b> gas · <b>↓/S</b> brake · <b>←→/A D</b> steer.','<b>TAP ↓</b> to slow down for a hairpin.','Then <b>HOLD SPACE</b> for the <b>handbrake</b> and flick the car round.'];
+ card(`<div class="tg"><div class="tgh"><h2>1990s RALLY · CEL EDITION</h2><h1>HANDBRAKE <br>HERO</h1></div><div class="tgd"><div class="demo">${DEMO_SVG}</div></div><div class="tgt"><ol class="how"><li><span class="n">1</span><span>${h[0]}</span></li><li><span class="n">2</span><span>${h[1]}</span></li><li><span class="n">3</span><span>${h[2]}</span></li><li><span class="n">4</span><span><b>GAS</b> out of the corner. Beat the clock and pass all 14 rivals: you start 15th!</span></li></ol><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${best?`<p style="margin:10px 0 0">BEST ${(best/1000).toFixed(2)} km</p>`:''}</div></div>`);
+ $('#go').onclick=startRun;$('#keysT').innerHTML=TOUCH?'A big prompt and your co-driver tell you exactly when to brake.':'R back on road (−3 s) · Esc pause · a big prompt and your co-driver tell you when to brake';demoStart()}
 function togglePause(){if(state==='run'||state==='count'){pauseFrom=state;state='pause';if(SS)SS.cancel();card(`<h2>PAUSED</h2><h1>HOLD ON</h1><button class="go" id="go">RESUME</button><p style="margin-top:12px"><a href="#" id="qt" style="color:#2457ff">Quit to menu</a></p>`);$('#go').onclick=togglePause;$('#qt').onclick=e=>{e.preventDefault();state='title';showTitle()}}else if(state==='pause'){state=pauseFrom;hideCard()}}
 $('#bPause').onclick=togglePause;$('#bReset').onclick=()=>{if(state==='run')respawn()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='run'||state==='count'))togglePause()});
