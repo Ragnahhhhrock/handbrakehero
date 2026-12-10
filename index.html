@@ -118,7 +118,7 @@ body.hbon #hbi{display:block}
 <div id="msg" class="ink"></div>
 <div id="cue"></div>
 <div id="card"><div class="in"></div></div>
-<button class="sb" id="bPause" aria-label="Pause">☰</button><button class="sb" id="bReset" aria-label="Back on road">↺</button><button class="sb" id="bVoice" aria-label="Co-driver voice">🔊</button>
+<button class="sb" id="bPause" aria-label="Pause">☰</button><button class="sb" id="bReset" aria-label="Back on road">↺</button>
 <div id="touch" aria-hidden="true">
   <div id="wheelZ"><svg id="wheel" viewBox="-100 -100 200 200">
     <circle r="88" fill="#1a1030"/><circle r="80" fill="none" stroke="#ff8a1f" stroke-width="15"/><circle r="72" fill="#1a1030" opacity=".0"/>
@@ -651,7 +651,7 @@ function unlockAudio(){if(Q.has('mute')||document.hidden)return;
  audioStart();if(!ac)return;
  if(ac.state!=='running'){try{const pr=ac.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
  if(!unlockAudio.done){try{const sr=ac.createBufferSource();sr.buffer=ac.createBuffer(1,1,22050);sr.connect(ac.destination);sr.start(0);unlockAudio.done=1}catch(e){}}
- if(window.speechSynthesis&&!unlockAudio.sp){unlockAudio.sp=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}}
+ }
 ['touchstart','touchend','pointerdown','click','keydown'].forEach(t=>addEventListener(t,unlockAudio,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(silentEl)silentEl.pause();if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else{if(ac)ac.resume();if(silentEl&&MOBILE)silentEl.play().catch(()=>{})}}catch(e){}});
 function audioStart(){if(ac||Q.has('mute'))return;try{ac=new(window.AudioContext||window.webkitAudioContext)();eo=ac.createOscillator();eo.type='sawtooth';ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=700;eg=ac.createGain();eg.gain.value=0;eo.connect(ef);ef.connect(eg);eg.connect(ac.destination);eo.start();
@@ -663,7 +663,7 @@ function musicUpdate(run){if(!ac)return;
  if(!mg){mg=ac.createGain();mg.gain.value=0;mg.connect(ac.destination)}
  if(!mBuf&&!mLoad){mLoad=1;fetch('audio/anthem.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{mBuf=b}).catch(()=>{mLoad=2})}
  if(mBuf&&!mSrc){mSrc=ac.createBufferSource();mSrc.buffer=mBuf;mSrc.loop=true;mSrc.connect(mg);mSrc.start(0)}
- mg.gain.setTargetAtTime(run?.45:0,ac.currentTime,.25)}
+ mg.gain.setTargetAtTime(run?1:0,ac.currentTime,.25)}
 function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=Math.abs(car.vf),gears=[0,15,27,39,52,70];let gi=0;while(gi<5&&v>gears[gi+1])gi++;const rpm=clamp((v-gears[gi])/(gears[gi+1]-gears[gi]),0,1);
  musicUpdate(run);eo.frequency.value=48+rpm*95+gi*4+car.thr*20;eg.gain.value=run?.035+.05*car.thr:0;ef.frequency.value=500+car.thr*900+rpm*400;
  const sl=clamp((Math.abs(car.vl)-2.5)/8,0,1)*(v>6?1:0);const sfc=car.sf||SURFS.tarmac,lz=sfc.rough&&v>6?(.015+.03*clamp(v/55,0,1))*(sfc.nf<.6?.6:1):0;ng.gain.value=run?Math.max(sl*.07,(Math.abs(car.sd)>CFG.hw+.3&&v>5?.05:0),lz):0;nf.frequency.value=(1800+sl*1200)*sfc.nf}
@@ -738,7 +738,7 @@ function demoStart(){
 function showTitle(){clearEnts();const h=TOUCH?['Left thumb turns the <b>WHEEL</b>. Right thumb: <b>GAS</b> and <b>BRAKE</b>.','<b>TAP BRAKE</b> to slow down for a hairpin.','Then <b>HOLD BRAKE</b> (long press) for the <b>handbrake</b> and flick the car round.']:['<b>↑/W</b> gas · <b>↓/S</b> brake · <b>←→/A D</b> steer.','<b>TAP ↓</b> to slow down for a hairpin.','Then <b>HOLD SPACE</b> for the <b>handbrake</b> and flick the car round.'];
  card(`<div class="tg"><div class="tgh"><h2>1990s RALLY</h2><h1>HANDBRAKE <br>HERO</h1></div><div class="tgd"><div class="demo">${DEMO_SVG}</div></div><div class="tgt"><ol class="how"><li><span class="n">1</span><span>${h[0]}</span></li><li><span class="n">2</span><span>${h[1]}</span></li><li><span class="n">3</span><span>${h[2]}</span></li><li><span class="n">4</span><span><b>GAS</b> out of the corner. Beat the clock and pass all 14 rivals: you start 15th!</span></li></ol><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${best?`<p style="margin:10px 0 0">BEST ${(best/1000).toFixed(2)} km</p>`:''}</div></div>`);
  $('#go').onclick=startRun;$('#keysT').innerHTML=TOUCH?'A big prompt and your co-driver tell you exactly when to brake.':'R back on road (−3 s) · Esc pause · a big prompt and your co-driver tell you when to brake';demoStart()}
-function togglePause(){if(state==='run'||state==='count'){pauseFrom=state;state='pause';if(SS)SS.cancel();card(`<h2>PAUSED</h2><h1>HOLD ON</h1><button class="go" id="go">RESUME</button><p style="margin-top:12px"><a href="#" id="qt" style="color:#2457ff">Quit to menu</a></p>`);$('#go').onclick=togglePause;$('#qt').onclick=e=>{e.preventDefault();state='title';showTitle()}}else if(state==='pause'){state=pauseFrom;hideCard()}}
+function togglePause(){if(state==='run'||state==='count'){pauseFrom=state;state='pause';card(`<h2>PAUSED</h2><h1>HOLD ON</h1><button class="go" id="go">RESUME</button><p style="margin-top:12px"><a href="#" id="qt" style="color:#2457ff">Quit to menu</a></p>`);$('#go').onclick=togglePause;$('#qt').onclick=e=>{e.preventDefault();state='title';showTitle()}}else if(state==='pause'){state=pauseFrom;hideCard()}}
 $('#bPause').onclick=togglePause;$('#bReset').onclick=()=>{if(state==='run')respawn()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='run'||state==='count'))togglePause()});
 function respawn(){nearest(car.x,car.z,3);const i=clamp(Math.floor(NQ.s/SEG),2,R.n-3);placeCar(i);time=Math.max(0,time-3);msg('BACK ON ROAD','−3 s')}
@@ -863,16 +863,9 @@ function showNote(e,dist){
  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),360)},4300)}
 
 // ================= co-driver voice (Web Speech) + handbrake prompt =================
-const SS=window.speechSynthesis,ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth'];
-let voiceOn=store.get('hh-voice')!=='0',spPri=0,spUntil=0,spVoice=null;HH.said=[];
-function pickVoice(){if(!SS)return;const vs=SS.getVoices();if(!vs.length)return;spVoice=vs.find(v=>/^en[-_]GB/i.test(v.lang)&&/male|daniel|oliver|arthur|ryan/i.test(v.name))||vs.find(v=>/^en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
-if(SS){pickVoice();SS.onvoiceschanged=pickVoice}
-function say(t,pri){pri=pri||1;if(HH.said.push(t)>40)HH.said.shift();if(!voiceOn||!SS||Q.has('mute'))return;const now=performance.now();if(now<spUntil&&pri<spPri)return;
- try{SS.resume();if(SS.speaking||SS.pending)SS.cancel();const u=new SpeechSynthesisUtterance(t);if(spVoice)u.voice=spVoice;u.lang=spVoice?spVoice.lang:'en-GB';u.rate=1.2;u.pitch=.9;SS.speak(u);spPri=pri;spUntil=now+t.length*65+250}catch(e){}}
+HH.said=[];
+function say(t){if(HH.said.push(t)>40)HH.said.shift()}
 function sayText(e){if(e.t==='flag')return'checkpoint ahead';let t=e.txt.toLowerCase().replace(/\s+/g,' ');if(e.t==='jump'&&e.sub)t+=', '+e.sub.toLowerCase();return t}
-const vBtn=$('#bVoice');function voiceUI(){vBtn.textContent=voiceOn?'🔊':'🔇'}voiceUI();
-function toggleVoice(){voiceOn=!voiceOn;store.set('hh-voice',voiceOn?'1':'0');voiceUI();if(!voiceOn&&SS)SS.cancel();else say('Co-driver on',3)}
-vBtn.onclick=toggleVoice;addEventListener('keydown',e=>{if(e.code==='KeyV')toggleVoice()});
 const cueEl=$('#cue'),pBel=$('#pB');let cueK='';
 function setCue(st,b,sm){const key=st+b+sm;if(cueK===key)return;cueK=key;if(!st){cueEl.className='';cueEl.innerHTML='';pBel.classList.remove('cue');return}cueEl.className='on '+st;cueEl.innerHTML='<b>'+b+'</b><small>'+sm+'</small>';pBel.classList.toggle('cue',st==='hold'&&TOUCH)}
 function updateCue(){
