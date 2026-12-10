@@ -50,9 +50,9 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #msg small{display:block;font-size:.38em;color:var(--w);margin-top:8px}
 #msg.show{animation:pop 1.6s steps(8) forwards}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.15)}22%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
-#card{position:fixed;inset:0;display:grid;place-items:center;background:#1a103099;padding:16px}
+#card{position:fixed;inset:0;display:flex;background:#1a103099;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #card[hidden]{display:none}
-#card .in{max-width:460px;width:100%;background:var(--w);color:var(--ink);border:4px solid var(--ink);border-radius:16px;box-shadow:8px 8px 0 var(--ink);padding:18px 20px;text-align:center}
+#card .in{margin:auto;max-width:460px;width:100%;background:var(--w);color:var(--ink);border:4px solid var(--ink);border-radius:16px;box-shadow:8px 8px 0 var(--ink);padding:18px 20px;text-align:center}
 #card h2{margin:0 0 4px;font-size:13px;letter-spacing:.16em;color:var(--b)}
 #card h1{margin:0 0 8px;font-size:clamp(32px,9vw,48px);line-height:.95;color:var(--r);text-shadow:3px 3px 0 var(--ink)}
 #card p{margin:6px 0 10px;font:700 15px/1.35 system-ui,sans-serif;font-style:normal}
@@ -93,7 +93,7 @@ body.hbon #hbi{display:block}
 #pB.cue{outline:5px solid var(--y);outline-offset:5px;animation:pedcue .3s steps(2) infinite}
 @keyframes pedcue{50%{outline-color:var(--r);margin-bottom:6px}}
 @media(orientation:portrait){#touch{--wh:min(46vw,230px);--pw:min(17vw,84px)}.ped{font-size:13px}#hTime b{font-size:38px}.box b{font-size:26px}#hSpd b{font-size:30px}}
-@media(max-height:500px){#touch{--wh:min(62vh,200px);--pw:min(14vw,74px)}.box b{font-size:24px}#hTime b{font-size:34px}}
+@media(max-height:500px){#card{padding:8px}#card .in{padding:8px 14px}#card h1{font-size:26px;margin:0 0 4px}#card h1 br{display:none}#card p{font-size:12px;margin:3px 0 6px}button.go{font-size:20px;padding:6px 20px}#cue{top:20%;padding:4px 14px 6px;border-width:3px;box-shadow:4px 4px 0 var(--ink)}#cue b{font-size:clamp(18px,6.5vh,32px)}#cue small{font-size:10px;margin-top:3px}#touch{--wh:min(62vh,200px);--pw:min(14vw,74px)}.box b{font-size:24px}#hTime b{font-size:34px}}
 </style>
 </head>
 <body>
@@ -250,7 +250,7 @@ function planPiece(){
   if(n>=30&&s>350&&rng()<.55){const s0=(R.n+10)*SEG;R.jumps.push(s0);ev({s:s0-4,t:'jump',d:1,txt:'JUMP',sub:'KEEP IT STRAIGHT',warn:1,min:170})}}
  R.plan.push(...P.arr)}
 function addNode(k){const i=R.n,th=R.th[i],mid=th+.5*k*SEG;R.k[i]=k;R.x.push(R.x[i]+SEG*Math.sin(mid));R.z.push(R.z[i]-SEG*Math.cos(mid));R.th.push(th+k*SEG);R.y.push(Hfn((i+1)*SEG)-H0+jumpH((i+1)*SEG));R.n++;
- const mx=(R.x[i]+R.x[i+1])/2,mz=(R.z[i]+R.z[i+1])/2,kf=Math.floor(mx/32)*100003+Math.floor(mz/32);let a=R.fine.get(kf);if(!a)R.fine.set(kf,a=[]);a.push(i);
+ const mx=(R.x[i]+R.x[i+1])/2,mz=(R.z[i]+R.z[i+1])/2,kf=Math.floor(mx/32)*100003+Math.floor(mz/32);let a=R.fine.get(kf);if(!a)R.fine.set(kf,a=[]);a.push(i);roadHitsProps(mx,mz);
  if(i%8===0){const kc=Math.floor(R.x[i]/160)*100003+Math.floor(R.z[i]/160);let b=R.coarse.get(kc);if(!b)R.coarse.set(kc,b=[]);b.push(i)}}
 function ensureRoad(n){let guard=0;while(R.n<n&&guard++<20000){if(!R.plan.length){planPiece();if(!R.plan.length)continue}addNode(R.plan.shift())}}
 const NQ={i:0,t:0,dist:0,sd:0,y:0,th:0,k:0,s:0,ok:false};
@@ -293,6 +293,10 @@ function bannerTex(txt){let t=bannerCache.get(txt);if(t)return t;const c=documen
 
 // ================= chunks (road ribbon + props + outlines) =================
 const CH=16,chunks=new Map(),world=new THREE.Group();scene.add(world);
+const PR=new Map(),DIRTY=new Set();
+const pk=(x,z)=>Math.floor(x/32)*100003+Math.floor(z/32);
+function recProp(ci,x,z){const k=pk(x,z);let a=PR.get(k);if(!a)PR.set(k,a=[]);a.push({ci,x,z})}
+function roadHitsProps(mx,mz){const cx=Math.floor(mx/32),cz=Math.floor(mz/32);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=PR.get((cx+dx)*100003+(cz+dz));if(!a)continue;for(const p of a){const ex=p.x-mx,ez=p.z-mz;if(ex*ex+ez*ez<81)DIRTY.add(p.ci)}}}
 const gateIdx=k=>gateS(k)/SEG;
 function buildChunk(ci){
  const i0=ci*CH,i1=i0+CH;ensureRoad(i1+70);const ox=R.x[i0],oz=R.z[i0];
@@ -342,12 +346,12 @@ function buildChunk(ci){
     pl.position.set(R.x[i]-ox-Math.sin(R.th[i])*.4*-1*0+Math.sin(R.th[i])*.4,yy+6.3,R.z[i]-oz-Math.cos(R.th[i])*.4);pl.rotation.y=-R.th[i];extra.push(pl)}}
   // scenery
   for(const sd of[-1,1]){let n=th.dens;while(n>0){if(rr()<Math.min(1,n)){const lat=sd*(11+rr()*rr()*36),f=rr()*SEG,mt=R.th[i];const x=R.x[i]+Math.sin(mt)*f+Math.cos(mt)*lat,z=R.z[i]-Math.cos(mt)*f+Math.sin(mt)*lat;ground(x,z);
-     if(GQ.d>=11){let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
+     if(GQ.d>=12){recProp(ci,x,z);let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
  }
  const pg=pb.geo(),pbm=inked(pg,propMat);pbm.children.forEach(m=>m.frustumCulled=true);grp.add(pbm);extra.forEach(e=>grp.add(e));
  world.add(grp);chunks.set(ci,{grp,geos:[rg,pg]});
 }
-function dropChunk(ci){const c=chunks.get(ci);if(!c)return;world.remove(c.grp);c.geos.forEach(g=>g.dispose());c.grp.traverse(o=>{if(o.geometry&&o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.material.dispose()}});chunks.delete(ci)}
+function dropChunk(ci){const c=chunks.get(ci);if(!c)return;for(const[k,a]of PR){const b=a.filter(p=>p.ci!==ci);if(b.length!==a.length){if(b.length)PR.set(k,b);else PR.delete(k)}}world.remove(c.grp);c.geos.forEach(g=>g.dispose());c.grp.traverse(o=>{if(o.geometry&&o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.material.dispose()}});chunks.delete(ci)}
 function clearWorld(){[...chunks.keys()].forEach(dropChunk)}
 
 // ================= ground (moving window of flat-shaded facets) =================
@@ -458,8 +462,8 @@ addEventListener('keydown',e=>{K[e.code]=1;if(['ArrowUp','ArrowDown','ArrowLeft'
  if(e.code==='Escape'||e.code==='KeyP')togglePause();if(e.code==='KeyR'&&state==='run')respawn();if(e.code==='KeyT')document.body.classList.toggle('touch');
  if((e.code==='Enter'||e.code==='Space')&&!$('#card').hidden){const b=$('#card button.go');if(b){e.preventDefault();b.click()}}audioStart()});
 addEventListener('keyup',e=>{K[e.code]=0});
-{const z=$('#wheelZ'),wh=$('#wheel'),LOCK=80*PI/180;let pid=null,ang=0,last=0,cx=0,cy=0,raf=0,tp=0;
- const draw=()=>{wh.style.transform='rotate('+(ang*180/PI).toFixed(1)+'deg)';const v=ang/LOCK,a=Math.abs(v)<.015?0:(Math.abs(v)-.015)/.985;K.tax=pid===null&&Math.abs(ang)<.002?null:Math.sign(v)*Math.min(1,Math.pow(a,.8)*1.25)};
+{const z=$('#wheelZ'),wh=$('#wheel'),LOCK=50*PI/180;let pid=null,ang=0,last=0,cx=0,cy=0,raf=0,tp=0;
+ const draw=()=>{wh.style.transform='rotate('+(ang*180/PI).toFixed(1)+'deg)';const v=ang/LOCK,a=Math.abs(v)<.015?0:(Math.abs(v)-.015)/.985;K.tax=pid===null&&Math.abs(ang)<.002?null:Math.sign(v)*Math.min(1,Math.pow(a,.75)*1.4)};
  const spring=t=>{const dt=Math.min(.05,(t-tp)/1000||.016);tp=t;if(pid!==null){raf=0;return}ang*=Math.exp(-dt*14);if(Math.abs(ang)<.002)ang=0;draw();raf=ang?requestAnimationFrame(spring):0};
  z.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;try{z.setPointerCapture(pid)}catch(_){}const r=wh.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;last=Math.atan2(e.clientY-cy,e.clientX-cx);document.body.classList.add('touched');audioStart()});
  z.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const dx=e.clientX-cx,dy=e.clientY-cy;if(dx*dx+dy*dy<(wh.clientWidth*.07)**2)return;const a=Math.atan2(dy,dx);ang=clamp(ang+wrap(a-last),-LOCK,LOCK);last=a;draw()});
@@ -491,6 +495,18 @@ function botInput(){ // test autopilot: look ahead, brake for corners
 
 // ================= audio (tiny, optional) =================
 let ac=null,eo,eg,ef,ng,nf;
+const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer:coarse)').matches;let silentEl=null;
+function silentWav(){const n=4000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+// phones only start Web Audio inside a touch, and the iOS silent switch mutes it unless a media element is playing
+function unlockAudio(){if(Q.has('mute')||document.hidden)return;
+ if(MOBILE){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','')}if(silentEl.paused){const pr=silentEl.play();if(pr&&pr.catch)pr.catch(()=>{})}}catch(e){}}
+ audioStart();if(!ac)return;
+ if(ac.state!=='running'){try{const pr=ac.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+ if(!unlockAudio.done){try{const sr=ac.createBufferSource();sr.buffer=ac.createBuffer(1,1,22050);sr.connect(ac.destination);sr.start(0);unlockAudio.done=1}catch(e){}}
+ if(window.speechSynthesis&&!unlockAudio.sp){unlockAudio.sp=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}}
+['touchstart','touchend','pointerdown','click','keydown'].forEach(t=>addEventListener(t,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(silentEl)silentEl.pause();if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else{if(ac)ac.resume();if(silentEl&&MOBILE)silentEl.play().catch(()=>{})}}catch(e){}});
 function audioStart(){if(ac||Q.has('mute'))return;try{ac=new(window.AudioContext||window.webkitAudioContext)();eo=ac.createOscillator();eo.type='sawtooth';ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=700;eg=ac.createGain();eg.gain.value=0;eo.connect(ef);ef.connect(eg);eg.connect(ac.destination);eo.start();
  const bf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=bf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const ns=ac.createBufferSource();ns.buffer=bf;ns.loop=true;nf=ac.createBiquadFilter();nf.type='bandpass';nf.frequency.value=2200;ng=ac.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(ac.destination);ns.start()}catch(e){ac=null}}
 function beep(f,d,v){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=v||.08;o.connect(g);g.connect(ac.destination);o.start();g.gain.setValueAtTime(v||.08,ac.currentTime+d*.7);g.gain.linearRampToValueAtTime(0,ac.currentTime+d);o.stop(ac.currentTime+d+.02)}catch(e){}}
@@ -500,7 +516,7 @@ function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=
 
 // ================= game state =================
 let state='title',time=CFG.t0,cpDone=0,best=+store.get('hh-cel-best')||0,countT=0,overT=0,maxS=0,pauseFrom='run',prevS=0,lowBeep=0;
-const HH=window.HH={ents,pos:()=>racePos(),conflictT:(x,z)=>conflict(x,z),regen(seed,n){resetRoad(seed);ensureRoad(n)},bot:Q.has('bot'),botSpeed:1,car,R,get state(){return state},get cp(){return cpDone},get time(){return time},get frames(){return frames},tp(s){const i=Math.floor(s/SEG);ensureRoad(i+300);placeCar(i);syncWorld(true)}};
+const HH=window.HH={ents,audio:()=>ac&&ac.state,pos:()=>racePos(),conflictT:(x,z)=>conflict(x,z),regen(seed,n){resetRoad(seed);ensureRoad(n)},bot:Q.has('bot'),botSpeed:1,car,R,get state(){return state},get cp(){return cpDone},get time(){return time},get frames(){return frames},tp(s){const i=Math.floor(s/SEG);ensureRoad(i+300);placeCar(i);syncWorld(true)}};
 function placeCar(i){car.air=false;car.vy=car.vyG=0;car.gy=R.y[i];car.x=R.x[i];car.z=R.z[i];car.H=R.th[i];car.vx=car.vz=0;car.w=0;car.grip=8.5;car.thr=0;car.vf=car.vl=0;car.s=i*SEG;car.y=R.y[i]}
 function msg(t,sub){const m=$('#msg');m.innerHTML=t+(sub?'<small>'+sub+'</small>':'');m.classList.remove('show');void m.offsetWidth;m.classList.add('show')}
 function card(h){const c=$('#card');c.querySelector('.in').innerHTML=h;c.hidden=false;document.body.classList.remove('play')}
@@ -509,7 +525,7 @@ function newRun(){
  clearWorld();clearEnts();notesEl.innerHTML='';cpNoted=0;resetRoad((Math.random()*1e9)|0);ensureRoad(330);placeCar(8);time=CFG.t0;cpDone=0;maxS=prevS=0;car.hit=0;hbT=false;document.body.classList.remove('hbon');
  syncWorld(true);for(let i=0;i<9;i++)buildChunk(i);rebuildGround(true);
 }
-function startRun(){newRun();spawnField();posLast=FIELD;finalPos=FIELD;hideCard();state='count';countT=3.4;audioStart();msg('READY','HOLD BRAKE = HANDBRAKE');say('Get ready. Fifteenth on the grid.',3)}
+function startRun(){unlockAudio();newRun();spawnField();posLast=FIELD;finalPos=FIELD;hideCard();state='count';countT=3.4;audioStart();msg('READY','HOLD BRAKE = HANDBRAKE');say('Get ready. Fifteenth on the grid.',3)}
 function endRun(){state='over';overT=0;finalPos=racePos();if(maxS>best){best=maxS;store.set('hh-cel-best',String(Math.round(best)))}}
 function showOver(){const d=Math.round(maxS);card(`<h2>THE CLOCK WON</h2><h1>TIME UP!</h1><div class="stats"><div><small>CHECKPOINTS</small><b>${cpDone}</b></div><div><small>DISTANCE</small><b>${(d/1000).toFixed(2)} km</b></div><div><small>BEST</small><b>${(best/1000).toFixed(2)} km</b></div><div><small>POSITION</small><b>${finalPos}/${FIELD}</b></div></div><button class="go" id="go">TRY AGAIN</button>`);$('#go').onclick=startRun}
 function showTitle(){clearEnts();card(`<h2>1990s RALLY · CEL EDITION</h2><h1>HANDBRAKE<br>HERO</h1><p>One endless road. Race the clock and 14 rivals from checkpoint to checkpoint. You start 15th: pass them all.</p><p><b>Hairpins:</b> tap BRAKE to slow down, then <b>HOLD BRAKE</b> (long press) for the handbrake and flick the car round. A big prompt and your co-driver tell you exactly when.</p><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${best?`<p style="margin:10px 0 0">BEST ${(best/1000).toFixed(2)} km</p>`:''}`);
@@ -531,12 +547,13 @@ function stepCar(h,inp,live){
  let acc=0;
  if(!air&&live&&inp.g>0){const vm=CFG.vmax*(surf?.72:1);acc+=Math.min(inp.g*13.5*Math.max(0,1-Math.pow(Math.max(vf,0)/vm,1.6)),12.8*mu)}
  if(!air&&live&&inp.b>0){if(vf>1)acc-=26*inp.b*mu;else if(!inp.g&&vf>-8)acc-=7}
+ if(live&&!hb&&!air&&vf>12){const i0=Math.floor(c.s/SEG);let al=1e9;for(let j=0;j<24;j++){const k=Math.abs(R.k[i0+j]||0);if(k>.004&&k<.035){const vc=Math.sqrt(20*mu*.95/k),a2=Math.sqrt(vc*vc+24*Math.max(0,j*SEG-4));if(a2<al)al=a2}}if(vf>al){const ab=clamp((vf-al)*2.5,0,16);acc-=ab;c.assistB=1}}
  if(!live&&vf>0)acc-=14;
  acc-=vf*.015+Math.sign(vf)*vf*vf*.00045+(surf?vf*.16:0)+(hb?4.5:0);
  c.vx+=fx*acc*h;c.vz+=fz*acc*h;vf+=acc*h;
  c.thr+=((live?inp.g:0)-c.thr)*Math.min(1,h*9);
  // steering: stick sets how hard to turn (as a fraction of what the tyres can do); road assist follows the bend when the stick is neutral
- const vs=Math.max(Math.abs(vf),.5),gripA=12.8*mu,latA=16*mu;let wFull=Math.min(2.2,1.1*latA/Math.max(vs,7));if(hb)wFull=Math.min(2.1,Math.max(wFull*1.6,1.15));
+ const vs=Math.max(Math.abs(vf),.5),gripA=12.8*mu,latA=20*mu;let wFull=Math.min(2.2,1.15*latA/Math.max(vs,7));if(hb)wFull=Math.min(2.1,Math.max(wFull*1.6,1.15));
  const eH=wrap(c.roadTh-c.H),wf=N.k*vf+1.5*eH-.045*N.sd*Math.min(1,vs/20),aw=hb?.12:(HH.bot?1:CFG.assist),ax=live?inp.ax:0;
  let wc=(ax*wFull+aw*(1-Math.abs(ax))*clamp(wf,-wFull,wFull));wc=clamp(wc,-wFull,wFull)*sstep(0,2.5,Math.max(Math.abs(vf),(live?inp.g:0)*3));
  const beta=Math.atan2(vl,Math.max(Math.abs(vf),2));let wa=(hb?.6:2.4)*beta;if(Math.abs(beta)>1)wa+=4*(beta-Math.sign(beta));
@@ -566,6 +583,7 @@ function stepCar(h,inp,live){
 let PXS=2,viewOffY=0,camYaw=0,camY=0,shake=0;
 function syncWorld(force){
  const ci=Math.floor(clamp(car.s,0,1e9)/SEG/CH);ensureRoad((ci+9)*CH+90);
+ for(const d of DIRTY){DIRTY.delete(d);if(chunks.has(d)){dropChunk(d);buildChunk(d)}break}
  let built=0;for(let i=ci-1;i<=ci+8&&built<(force?99:1);i++){if(i>=0&&!chunks.has(i)){buildChunk(i);built++}}
  for(const k of[...chunks.keys()])if(k<ci-2)dropChunk(k);
 }
@@ -641,7 +659,7 @@ let voiceOn=store.get('hh-voice')!=='0',spPri=0,spUntil=0,spVoice=null;HH.said=[
 function pickVoice(){if(!SS)return;const vs=SS.getVoices();if(!vs.length)return;spVoice=vs.find(v=>/^en[-_]GB/i.test(v.lang)&&/male|daniel|oliver|arthur|ryan/i.test(v.name))||vs.find(v=>/^en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
 if(SS){pickVoice();SS.onvoiceschanged=pickVoice}
 function say(t,pri){pri=pri||1;if(HH.said.push(t)>40)HH.said.shift();if(!voiceOn||!SS||Q.has('mute'))return;const now=performance.now();if(now<spUntil&&pri<spPri)return;
- try{if(SS.speaking||SS.pending)SS.cancel();const u=new SpeechSynthesisUtterance(t);if(spVoice)u.voice=spVoice;u.lang=spVoice?spVoice.lang:'en-GB';u.rate=1.2;u.pitch=.9;SS.speak(u);spPri=pri;spUntil=now+t.length*65+250}catch(e){}}
+ try{SS.resume();if(SS.speaking||SS.pending)SS.cancel();const u=new SpeechSynthesisUtterance(t);if(spVoice)u.voice=spVoice;u.lang=spVoice?spVoice.lang:'en-GB';u.rate=1.2;u.pitch=.9;SS.speak(u);spPri=pri;spUntil=now+t.length*65+250}catch(e){}}
 function sayText(e){if(e.t==='flag')return'checkpoint ahead';let t=e.txt.toLowerCase().replace(/\s+/g,' ');if(e.t==='jump'&&e.sub)t+=', '+e.sub.toLowerCase();return t}
 const vBtn=$('#bVoice');function voiceUI(){vBtn.textContent=voiceOn?'🔊':'🔇'}voiceUI();
 function toggleVoice(){voiceOn=!voiceOn;store.set('hh-voice',voiceOn?'1':'0');voiceUI();if(!voiceOn&&SS)SS.cancel();else say('Co-driver on',3)}
