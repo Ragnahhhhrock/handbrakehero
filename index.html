@@ -551,12 +551,12 @@ const LIV=[['red','#e8362e','#f4efe2',0],['grn','#1fb35a','#ffd21f',1],['org','#
 function posAt(s,lat,o){const i=clamp(Math.floor(s/SEG),0,R.n-2),t=s/SEG-i,th=lerp(R.th[i],R.th[i+1],t);o.th=th;o.x=lerp(R.x[i],R.x[i+1],t)+Math.cos(th)*lat;o.z=lerp(R.z[i],R.z[i+1],t)+Math.sin(th)*lat;o.y=lerp(R.y[i],R.y[i+1],t);return o}
 function spotOK(s,rock){const i=Math.floor(s/SEG);for(let j=-3;j<=3;j++){if(Math.abs(R.k[i+j]||0)>(rock?.02:.05))return false}for(const j of R.jumps)if(s>j-60&&s<j+80)return false;for(let g=1;g<40&&gateS(g)<s+80;g++)if(Math.abs(gateS(g)-s)<70)return false;for(const e of ents)if(Math.abs(e.s-s)<60)return false;return true}
 // ================= the field: you + 14 rivals = 15 cars =================
-const NR=14,FIELD=NR+1,RLIV=LIV.concat(LIV.map(l=>[l[0]+'2',l[2],l[1],l[3]?0:1])),CA=9.5;
+const NR=14,FIELD=NR+1,RLIV=LIV.concat(LIV.map(l=>[l[0]+'2',l[2],l[1],l[3]?0:1])),CA=9.5,GAP=40; // single file: one rival every GAP metres down the road
 function spawnField(){
  clearEnts();const sk=[];for(let i=0;i<NR;i++)sk.push(.84+.2*i/(NR-1));
  for(let i=sk.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[sk[i],sk[j]]=[sk[j],sk[i]]}
- for(let i=0;i<NR;i++){const lv=RLIV[i%RLIV.length],lane=i&1?2.3:-2.3;
-  const e={kind:'car',rival:true,idx:i,s:car.s+16+((NR-1-i)>>1)*9,lat:lane,plat:lane,tlat:lane,push:0,lv:0,over:0,laneT:3+Math.random()*5,v:0,skill:sk[i],noted:true,w:1.9,l:4.2,x:0,z:0,y:0,th:0,spin:0};
+ for(let i=0;i<NR;i++){const lv=RLIV[i%RLIV.length],lane=i&1?1.2:-1.2;
+  const e={kind:'car',rival:true,idx:i,s:car.s+30+(NR-1-i)*GAP,lat:lane,plat:lane,tlat:lane,push:0,lv:0,over:0,laneT:3+Math.random()*5,v:0,skill:sk[i],noted:true,w:1.9,l:4.2,x:0,z:0,y:0,th:0,spin:0};
   e.model=makeCarModel('ai'+lv[0],lv[1],lv[2],!!lv[3]);e.mesh=e.model.root;
   posAt(e.s,e.lat,e);e.mesh.position.set(e.x,e.y,e.z);e.mesh.rotation.y=-e.th;scene.add(e.mesh);ents.push(e)}
 }
