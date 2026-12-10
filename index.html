@@ -793,13 +793,12 @@ function pathIdx(x,z){let bi=0,bd=1e18;for(let i=0;i<N;i+=3){const d=(PX[i]-x)**
 function tunnelFactor(i){let f=0;for(const[a,b]of TUNR)f=Math.max(f,sstep(a-6,a+4,i)*(1-sstep(b-4,b+6,i)));return f}
 function lightFor(tf){hemi.intensity=TH.hi*(1-.6*tf);sun.intensity=TH.si*(1-.9*tf);head.intensity=tf*4.5;scene.fog.far=tf>.5?90:TH.fogF;scene.fog.near=tf>.5?10:TH.fogN}
 
-function title(){GS.mode='title';document.body.classList.remove('playing');disposeWorld();const sel=store.get('r90-car')||'imp';selectCar(sel);
+function title(){GS.mode='title';document.body.classList.remove('playing');disposeWorld();selectCar('imp');
   showCard(`<div class="in"><h2>1990s RALLY · ONE STAGE</h2><h1>Handbrake Hero</h1><p>One seamless stage, no laps. Chase the red-tagged rival car and race the clock from checkpoint to checkpoint: each one adds time and the landscape changes behind it, from desert to forest to mountain to a lakeside finish. The handbrake flicks the car round the hairpins.</p>
     <div class="row"><button class="go" id="start">Start</button></div>
     <table><tr><td>Best time</td><td class="stars">${(m=>m<3?medalTag(m)+' ':'')(bestMedal('rally'))}${(b=>b?`<span style="color:#fff;letter-spacing:0;font-size:.8em">${fmt(b)}</span>`:'<span style="color:#fff;letter-spacing:0;font-size:.8em">none yet</span>')(parseFloat(store.get('r90-best-rally')))}</td></tr></table>
-    <div class="row" id="carRow" role="group" aria-label="Choose your car">${CARS.map(c=>`<button data-car="${c.id}" aria-pressed="${c.id===sel}">${c.short}</button>`).join('')}</div><div class="keys" id="carNote"></div>${aidHTML()}
+    ${aidHTML()}
     <div class="keys konly">↑/W gas · ↓/S brake · ←→/AD steer · Space handbrake (slides the tail round hairpins) · C camera · R back on road (−3 s) · Esc pause</div><div class="keys tonly">Left thumb: turn the wheel · right thumb: GAS and BRAKE (no auto throttle) · long-press BRAKE for the handbrake · ↺ back on road</div></div>`);
-  const note=()=>$('#carNote').textContent=carDef.short+': '+carDef.note;note();card.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{ga('select_content',{content_type:'car',item_id:b.dataset.car});selectCar(b.dataset.car);card.querySelectorAll('[data-car]').forEach(x=>x.setAttribute('aria-pressed',x===b));note()});
   bindAids(card);$('#start').onclick=()=>{hideCard();startRun()};$('#start').focus()}
 document.head.insertAdjacentHTML('beforeend','<style>body.touch .konly{display:none}body:not(.touch) .tonly{display:none}</style>');
 

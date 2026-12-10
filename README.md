@@ -53,3 +53,6 @@ Top speeds are 64/58/50/45 m/s (Desert/Forest/Mountain/Lakeside), the drag model
 
 ## Traffic
 Six slower cars (about 50-62% of the safe-speed profile) are spread along the stage on alternating sides of the road. They are solid and exchange impulses with you like the rival does. They step aside for a car coming up behind them and for each other, and vanish at the finish.
+
+## Cel Edition prototype (`cel.html`)
+A separate single-file prototype: cel-shaded, chase view only, lo-fi chunky low-poly look. One endless procedural road, checkpoint to checkpoint against the clock, landscape changes after each checkpoint (desert, forest, alpine, sunset coast, neon night). Same touch layout (wheel, gas, brake; long-press brake = handbrake). One car. Open `cel.html` (add `?bot` to watch the autopilot).
