@@ -363,7 +363,7 @@ function buildChunk(ci){
    // on the outside of hairpins the fence is swapped for hay bales so the apex never reads as a barrier across the road
    const hpOut=ak>.02&&k*sd<0;
    // hay bales + spectators on the outside of hard corners
-   if(ak>.02&&k*sd<0&&((i&1)===0||hpOut)){const [hx,hz]=roadPt(i,sd*(wl+.1));if(offRoad(hx,hz,1.0)){pb.add(T.box,MX(hx,yy-.2,hz,1.3,.8,1.0,-R.th[i]),HAY);pb.add(T.box,MX(hx,yy+.58,hz,1.1,.7,.9,-R.th[i]+.3),HAY2)}}
+   // no hay bales: nothing roadside may read as an obstacle on the road
    if(ak>.03&&k*sd<0&&(i&3)===1){for(let q=0;q<3;q++){const [px0,pz0]=roadPt(i,sd*(wl+1.8+rr()*2.5)),c=CROWD[(rr()*CROWD.length)|0],yy2=R.y[i]-.5,px=px0+rr()*3-1.5,pz=pz0+rr()*3-1.5;if(!offRoad(px,pz,.8))continue;pb.add(T.box,MX(px,yy2,pz,.5,1.0,.35,-R.th[i]+PI),c);pb.add(T.ico,MX(px,yy2+1.25,pz,.2,.2,.2),SKIN)}}
   }
   // gate arch
@@ -374,8 +374,9 @@ function buildChunk(ci){
     const lab=g?'CHECKPOINT '+g:'START';const bt=bannerTex(lab),pl=new THREE.Mesh(new THREE.PlaneGeometry(2*hwp-.6,1.2),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide}));
     pl.position.set(R.x[i]-ox-Math.sin(R.th[i])*.4*-1*0+Math.sin(R.th[i])*.4,yy+6.3,R.z[i]-oz-Math.cos(R.th[i])*.4);pl.rotation.y=-R.th[i];extra.push(pl)}}
   // scenery
-  for(const sd of[-1,1]){let n=th.dens;while(n>0){if(rr()<Math.min(1,n)){const lat=sd*(11+rr()*rr()*36),f=rr()*SEG,mt=R.th[i];const x=R.x[i]+Math.sin(mt)*f+Math.cos(mt)*lat,z=R.z[i]-Math.cos(mt)*f+Math.sin(mt)*lat;ground(x,z);
-     if(GQ.d>=CLEAR+3.8){recProp(ci,x,z,14);let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
+  for(const sd of[-1,1]){let kin=0;for(let j=i-10;j<=i+10;j++)kin=Math.max(kin,(R.k[j]||0)*sd);const need=kin>.004?30:CLEAR+7; // inside of a bend a prop sits in front of the road ahead, so keep it far back
+   let n=th.dens;while(n>0){if(rr()<Math.min(1,n)){const lat=sd*(11+rr()*rr()*36),f=rr()*SEG,mt=R.th[i];const x=R.x[i]+Math.sin(mt)*f+Math.cos(mt)*lat,z=R.z[i]-Math.cos(mt)*f+Math.sin(mt)*lat;ground(x,z);
+     if(GQ.d>=need){recProp(ci,x,z,need+2);let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
  }
  const pg=pb.geo(),pbm=inked(pg,propMat);pbm.children.forEach(m=>m.frustumCulled=true);grp.add(pbm);extra.forEach(e=>grp.add(e));
  world.add(grp);chunks.set(ci,{grp,geos:[rg,pg]});
