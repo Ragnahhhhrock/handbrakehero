@@ -307,7 +307,7 @@ function buildChunk(ci){
    // inside of a tight bend the offset line folds back across the road: no fence there
    const kin=Math.max(k*sd,(R.k[i-1]||0)*sd,(R.k[i+1]||0)*sd);if(kin*(wl+1.5)>.75)continue;
    // on the outside of hairpins the fence is swapped for hay bales so the apex never reads as a barrier across the road
-   const hpOut=ak>.035&&k*sd<0;
+   const hpOut=ak>.02&&k*sd<0;
    if(!hpOut){pb.add(T.box,MX(ax,yy-1.0,az,.24,2.2,.24),WOOD2);
    pb.add(T.box,MX((ax+bx)/2,yy+.38,(az+bz)/2,.1,.2,len,ph),(i&1)?PAINT:WOOD);pb.add(T.box,MX((ax+bx)/2,yy+.86,(az+bz)/2,.1,.2,len,ph),(i&1)?WOOD:PAINT)}
    // hay bales + spectators on the outside of hard corners
