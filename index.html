@@ -142,6 +142,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 // ================= tunables =================
 const CFG={seg:4,hw:5.5,wall:8.2,vmax:66,leg0:1400,legStep:50,legMax:1900,t0:50,bonus0:42,bonusStep:.7,bonusMin:34,assist:.7};
 const SEG=CFG.seg;
+const CLEAR=CFG.wall; // RULE: nothing may be drawn or placed within this half-width of the road centreline, anywhere on the track
 
 // ================= palettes (one per landscape; cycles after each checkpoint) =================
 const C=h=>new THREE.Color(h);
@@ -279,8 +280,15 @@ function nearest(x,z,maxR){
  NQ.ok=false;if(bi<0){NQ.i=Math.max(0,R.n-1);NQ.dist=999;NQ.y=R.y[R.n]||0;NQ.s=R.n*SEG;NQ.sd=0;NQ.th=0;NQ.k=0;return NQ}
  NQ.i=bi;NQ.t=0;NQ.dist=Math.sqrt(best);NQ.y=R.y[bi];NQ.s=bi*SEG;NQ.sd=0;NQ.th=R.th[bi];NQ.k=R.k[bi]||0;return NQ}
 const GQ={h:0,d:0,s:0,leg:0};
-function ground(x,z){nearest(x,z,3);const d=NQ.dist;GQ.d=d;GQ.s=NQ.s;const leg=legAt(NQ.s);GQ.leg=leg;const th=THEMES[leg%THEMES.length];
- let h=NQ.y-.55-.55*(1-sstep(8,14,d));h+=sstep(12,80,d)*th.hill*(Math.sin(x*.013+1.3)*Math.cos(z*.011)+.5*Math.sin(x*.031+z*.027+2)+.3);GQ.h=h}
+function ground(x,z){nearest(x,z,3);const d=NQ.dist,ns=NQ.s,ok=NQ.ok;GQ.d=d;GQ.s=ns;const leg=legAt(ns);GQ.leg=leg;const th=THEMES[leg%THEMES.length];
+ const wv=Math.sin(x*.013+1.3)*Math.cos(z*.011)+.5*Math.sin(x*.031+z*.027+2)+.3;
+ let h=NQ.y-.55-.55*(1-sstep(8,14,d));h+=sstep(12,80,d)*th.hill*wv;
+ // a switchback above or below this stretch of road must never lift the ground over it: take the lowest profile of every road within 32 m
+ if(ok){const cx=Math.floor(x/32),cz=Math.floor(z/32),X=R.x,Z=R.z;
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=R.fine.get((cx+dx)*100003+(cz+dz));if(!a)continue;
+   for(let q=0;q<a.length;q++){const i=a[q];if(Math.abs(i*SEG-ns)<45)continue;const ax=X[i],az=Z[i],ex=X[i+1]-ax,ez=Z[i+1]-az;let t=((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez);t=t<0?0:t>1?1:t;const px=ax+ex*t-x,pz=az+ez*t-z,d2=px*px+pz*pz;
+    if(d2<1024){const dj=Math.sqrt(d2),hj=lerp(R.y[i],R.y[i+1],t)-.55-.55*(1-sstep(8,14,dj))+sstep(12,80,dj)*th.hill*wv;if(hj<h)h=hj}}}}
+ GQ.h=h}
 
 // ================= props =================
 const PROP={
@@ -305,8 +313,8 @@ function bannerTex(txt){let t=bannerCache.get(txt);if(t)return t;const c=documen
 const CH=16,chunks=new Map(),world=new THREE.Group();scene.add(world);
 const PR=new Map(),DIRTY=new Set();
 const pk=(x,z)=>Math.floor(x/32)*100003+Math.floor(z/32);
-function recProp(ci,x,z){const k=pk(x,z);let a=PR.get(k);if(!a)PR.set(k,a=[]);a.push({ci,x,z})}
-function roadHitsProps(mx,mz){const cx=Math.floor(mx/32),cz=Math.floor(mz/32);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=PR.get((cx+dx)*100003+(cz+dz));if(!a)continue;for(const p of a){const ex=p.x-mx,ez=p.z-mz;if(ex*ex+ez*ez<81)DIRTY.add(p.ci)}}}
+function recProp(ci,x,z,r){const k=pk(x,z);let a=PR.get(k);if(!a)PR.set(k,a=[]);a.push({ci,x,z,r:r||14})}
+function roadHitsProps(mx,mz){const cx=Math.floor(mx/32),cz=Math.floor(mz/32);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=PR.get((cx+dx)*100003+(cz+dz));if(!a)continue;for(const p of a){const ex=p.x-mx,ez=p.z-mz;if(ex*ex+ez*ez<p.r*p.r)DIRTY.add(p.ci)}}}
 const gateIdx=k=>gateS(k)/SEG;
 function buildChunk(ci){
  const i0=ci*CH,i1=i0+CH;ensureRoad(i1+70);const ox=R.x[i0],oz=R.z[i0];
@@ -329,26 +337,29 @@ function buildChunk(ci){
  const grp=new THREE.Group();grp.position.set(ox,0,oz);grp.add(new THREE.Mesh(rg,roadMat));
  // props
  const pb=new Bld(ox,oz),extra=[];
+ const offRoad=(x,z,r)=>{const q=nearest(x,z,3);return !q.ok||q.dist>=CLEAR+r}; // true when a footprint of radius r at (x,z) sits clear of EVERY stretch of road
  for(let i=i0;i<i1;i++){
   const rr=mulberry(R.seed*7919+i*131),th=THEMES[legAt(i*SEG)%THEMES.length],k=R.k[i],ak=Math.abs(k),wl=CFG.wall+1.0;
   // wooden rally fence both sides
   for(const sd of[-1,1]){const [ax,az]=roadPt(i,sd*wl),[bx,bz]=roadPt(i+1,sd*wl),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),ph=Math.atan2(dx/len,dz/len),yy=R.y[i];
    // inside of a tight bend the offset line folds back across the road: no fence there
    const kin=Math.max(k*sd,(R.k[i-1]||0)*sd,(R.k[i+1]||0)*sd);if(kin*(wl+1.5)>.75)continue;
+   if(!offRoad(ax,az,.5)||!offRoad(bx,bz,.5))continue; // never across any road, including another leg that passes close
+   recProp(ci,ax,az,12);
    // on the outside of hairpins the fence is swapped for hay bales so the apex never reads as a barrier across the road
    const hpOut=ak>.02&&k*sd<0;
    if(!hpOut){pb.add(T.box,MX(ax,yy-1.0,az,.24,2.2,.24),WOOD2);
    pb.add(T.box,MX((ax+bx)/2,yy+.38,(az+bz)/2,.1,.2,len,ph),(i&1)?PAINT:WOOD);pb.add(T.box,MX((ax+bx)/2,yy+.86,(az+bz)/2,.1,.2,len,ph),(i&1)?WOOD:PAINT)}
    // hay bales + spectators on the outside of hard corners
-   if(ak>.02&&k*sd<0&&((i&1)===0||hpOut)){const [hx,hz]=roadPt(i,sd*(wl-.9));pb.add(T.box,MX(hx,yy-.2,hz,1.3,.8,1.0,-R.th[i]),HAY);pb.add(T.box,MX(hx,yy+.58,hz,1.1,.7,.9,-R.th[i]+.3),HAY2)}
-   if(ak>.03&&k*sd<0&&(i&3)===1){for(let q=0;q<3;q++){const [px,pz]=roadPt(i,sd*(wl+1.8+rr()*2.5)),c=CROWD[(rr()*CROWD.length)|0],yy2=R.y[i]-.5;pb.add(T.box,MX(px+rr()*3-1.5,yy2,pz+rr()*3-1.5,.5,1.0,.35,-R.th[i]+PI),c);const hx=px,hz=pz;pb.add(T.ico,MX(hx,yy2+1.25,hz,.2,.2,.2),SKIN)}}
+   if(ak>.02&&k*sd<0&&((i&1)===0||hpOut)){const [hx,hz]=roadPt(i,sd*(wl+.1));if(offRoad(hx,hz,1.0)){pb.add(T.box,MX(hx,yy-.2,hz,1.3,.8,1.0,-R.th[i]),HAY);pb.add(T.box,MX(hx,yy+.58,hz,1.1,.7,.9,-R.th[i]+.3),HAY2)}}
+   if(ak>.03&&k*sd<0&&(i&3)===1){for(let q=0;q<3;q++){const [px0,pz0]=roadPt(i,sd*(wl+1.8+rr()*2.5)),c=CROWD[(rr()*CROWD.length)|0],yy2=R.y[i]-.5,px=px0+rr()*3-1.5,pz=pz0+rr()*3-1.5;if(!offRoad(px,pz,.8))continue;pb.add(T.box,MX(px,yy2,pz,.5,1.0,.35,-R.th[i]+PI),c);pb.add(T.ico,MX(px,yy2+1.25,pz,.2,.2,.2),SKIN)}}
    // chevron boards on the outside of bends
-   if(ak>.011&&k*sd<0&&(i&1)===0){const [cx,cz]=roadPt(i,sd*(wl+1.4)),yy2=R.y[i]-.2,ph2=-R.th[i]+(sd>0?-.35:.35),dir=k>0?1:-1;
+   if(ak>.011&&k*sd<0&&(i&1)===0){const [cx,cz]=roadPt(i,sd*(wl+1.4)),yy2=R.y[i]-.2,ph2=-R.th[i]+(sd>0?-.35:.35),dir=k>0?1:-1;if(offRoad(cx,cz,1.3)){
     pb.add(T.box,MX(cx,yy2,cz,.14,1.5,.14,ph2),WOOD2);pb.add(T.box,MX(cx,yy2+1.4,cz,2.0,1.3,.12,ph2),SIGN);
-    const cs=Math.cos(ph2),sn=Math.sin(ph2);for(const sg of[-1,1]){const ox2=dir*-.12,oy=sg*.26;pb.add(T.box,MX(cx+cs*ox2+sn*.1,yy2+1.4+.65+oy-.1,cz-sn*ox2+cs*.1,.7,.18,.1,ph2,0,-dir*sg*.85),YEL)}}
+    const cs=Math.cos(ph2),sn=Math.sin(ph2);for(const sg of[-1,1]){const ox2=dir*-.12,oy=sg*.26;pb.add(T.box,MX(cx+cs*ox2+sn*.1,yy2+1.4+.65+oy-.1,cz-sn*ox2+cs*.1,.7,.18,.1,ph2,0,-dir*sg*.85),YEL)}}}
   }
   // gate arch
-  for(let g=0;g<40;g++){const gi=gateIdx(g);if(gi>i)break;if(gi===i){const hwp=CFG.hw+2.9,yy=R.y[i];const [lx,lz]=roadPt(i,-hwp),[rx,rz]=roadPt(i,hwp);
+  for(let g=0;g<40;g++){const gi=gateIdx(g);if(gi>i)break;if(gi===i){const hwp=CLEAR+1.0,yy=R.y[i];const [lx,lz]=roadPt(i,-hwp),[rx,rz]=roadPt(i,hwp);
     pb.add(T.box,MX(lx,yy-.3,lz,.7,7.2,.7,-R.th[i]),(g?YEL:WHITE));pb.add(T.box,MX(rx,yy-.3,rz,.7,7.2,.7,-R.th[i]),(g?YEL:WHITE));
     pb.add(T.box,MX(R.x[i],yy+6.3,R.z[i],2*hwp+.8,1.5,.7,-R.th[i]),(g?YEL:WHITE));
     pb.add(T.box,MX(R.x[i],yy+7.8,R.z[i],2*hwp+.8,.35,.5,-R.th[i]),INK);
@@ -356,7 +367,7 @@ function buildChunk(ci){
     pl.position.set(R.x[i]-ox-Math.sin(R.th[i])*.4*-1*0+Math.sin(R.th[i])*.4,yy+6.3,R.z[i]-oz-Math.cos(R.th[i])*.4);pl.rotation.y=-R.th[i];extra.push(pl)}}
   // scenery
   for(const sd of[-1,1]){let n=th.dens;while(n>0){if(rr()<Math.min(1,n)){const lat=sd*(11+rr()*rr()*36),f=rr()*SEG,mt=R.th[i];const x=R.x[i]+Math.sin(mt)*f+Math.cos(mt)*lat,z=R.z[i]-Math.cos(mt)*f+Math.sin(mt)*lat;ground(x,z);
-     if(GQ.d>=12){recProp(ci,x,z);let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
+     if(GQ.d>=CLEAR+3.8){recProp(ci,x,z,14);let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
  }
  const pg=pb.geo(),pbm=inked(pg,propMat);pbm.children.forEach(m=>m.frustumCulled=true);grp.add(pbm);extra.forEach(e=>grp.add(e));
  world.add(grp);chunks.set(ci,{grp,geos:[rg,pg]});
@@ -383,11 +394,20 @@ function rebuildGround(force){
   if((i+j)&1){tri(a,b,c,wx,wz);tri(c,b,d,wx+1,wz)}else{tri(a,b,d,wx,wz);tri(a,d,c,wx+1,wz)}}
  gGeo.attributes.position.needsUpdate=true;gGeo.attributes.color.needsUpdate=true;gGeo.attributes.normal.needsUpdate=true}
 
-// far scenery: mountain ring + clouds (follow the camera)
-const far=new THREE.Group();scene.add(far);
-{const rng=mulberry(77),b=new Bld(0,0),w=C('#ffffff'),g2=C('#cfd6e4');
- for(let k=0;k<26;k++){const a=k/26*TAU+rng()*.1,r=262+rng()*14,h=22+rng()*48,wd=70+rng()*70;b.add(T.cone5,MX(Math.cos(a)*r,-14,Math.sin(a)*r,wd,h,wd,rng()*3),k%3?g2:w)}
- const mg=b.geo();far.add(new THREE.Mesh(mg,farMat),new THREE.Mesh(mg,inkMat))}
+// far scenery: mountain ring + clouds (follow the camera). Each peak is its own mesh so it can sink out of sight whenever the road runs through it or behind it.
+const far=new THREE.Group();scene.add(far);const FARC=[];
+{const rng=mulberry(77),w=C('#ffffff'),g2=C('#cfd6e4');
+ for(let k=0;k<26;k++){const a=k/26*TAU+rng()*.1,r=262+rng()*14,h=22+rng()*48,wd=70+rng()*70,rot=rng()*3;
+  const b=new Bld(0,0);b.add(T.cone5,MX(0,-14,0,wd,h,wd,rot),k%3?g2:w);const g=b.geo(),grp=new THREE.Group();grp.add(new THREE.Mesh(g,farMat),new THREE.Mesh(g,inkMat));
+  const x=Math.cos(a)*r,z=Math.sin(a)*r;grp.position.set(x,0,z);far.add(grp);FARC.push({grp,x,z,dl:r,rv:wd*(1-14/h),sink:h+60,s:1,t:1})}}
+let farTick=0;
+function updateFar(dt,force){
+ if(force||(++farTick&3)===0){
+  const cx=cam.position.x,cz=cam.position.z,si=Math.floor(car.s/SEG),i0=Math.max(0,si-110),i1=Math.min(R.n-1,si+170),m=CFG.hw+8;
+  for(const f of FARC){const dl=Math.hypot(f.x,f.z),ux=f.x/dl,uz=f.z/dl;let hit=false;
+   for(let i=i0;i<=i1&&!hit;i++){const px=R.x[i]-cx,pz=R.z[i]-cz;if(px*px+pz*pz>345*345)continue;const pr=px*ux+pz*uz;if(pr<dl-f.rv-m)continue;const qx=px-pr*ux,qz=pz-pr*uz;if(qx*qx+qz*qz<(f.rv+m)*(f.rv+m))hit=true}
+   f.t=hit?0:1}}
+ for(const f of FARC){if(force)f.s=f.t;else f.s+=(f.t-f.s)*Math.min(1,dt*(f.t?1.2:3));f.grp.position.y=-(1-f.s)*f.sink;f.grp.visible=f.s>.002}}
 const clouds=new THREE.Group(),cloudMat=toon();scene.add(clouds);
 {const rng=mulberry(5),b=new Bld(0,0),w=C('#ffffff');for(let k=0;k<9;k++){const a=rng()*TAU,r=150+rng()*140,y=95+rng()*50;for(let q=0;q<3;q++)b.add(T.ico,MX(Math.cos(a)*r+q*16-16,y+(q===1?5:0),Math.sin(a)*r,16+rng()*8,6+rng()*3,9+rng()*4,rng()*3),w)}
  const cg=b.geo();clouds.add(new THREE.Mesh(cg,cloudMat),new THREE.Mesh(cg,inkMat))}
@@ -790,12 +810,12 @@ function frame(t){
  if(state!=='pause'){acc+=dt;let n=0;while(acc>=1/120&&n++<12){simulate(1/120);acc-=1/120}}
  if(state==='title'){car.vx=car.vz=0}
  syncWorld(false);rebuildGround(false);applyTheme();updateCam(dt);updateCarVisual(dt);updateParticles(dt);
- sky.position.copy(cam.position);far.position.set(cam.position.x,car.y,cam.position.z);clouds.position.set(cam.position.x,car.y-30,cam.position.z);clouds.rotation.y+=dt*.01;
+ sky.position.copy(cam.position);far.position.set(cam.position.x,car.y,cam.position.z);updateFar(dt);clouds.position.set(cam.position.x,car.y-30,cam.position.z);clouds.rotation.y+=dt*.01;
  sunL.target.position.set(0,0,0);
  updateNotes();updateCue();updateHud();speedLines();audioUpdate();renderer.render(scene,cam);frames++}
 
 // boot
-resetRoad((Math.random()*1e9)|0);ensureRoad(330);placeCar(8);syncWorld(true);for(let i=0;i<9;i++)buildChunk(i);rebuildGround(true);
+resetRoad((Math.random()*1e9)|0);ensureRoad(330);placeCar(8);syncWorld(true);for(let i=0;i<9;i++)buildChunk(i);rebuildGround(true);updateFar(0,true);
 showTitle();
 if(Q.has('go')||HH.bot)startRun();
 requestAnimationFrame(frame);
