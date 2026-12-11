@@ -324,6 +324,32 @@ const bannerCache=new Map();
 function bannerTex(txt){let t=bannerCache.get(txt);if(t)return t;const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#1a1030';x.fillRect(0,0,512,96);x.fillStyle='#ffd21f';x.fillRect(0,0,512,10);x.fillRect(0,86,512,10);x.font='900 italic 58px "Arial Black",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff8e6';x.fillText(txt,256,50);
  t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;bannerCache.set(txt,t);return t}
 
+// ================= crowd: spectators jump, wave and hold up banners =================
+const CHEER=['GO KAZU!','GO GO GO!','FORZA ILKA!','SEND IT!','GO DUNCAN!','ALLEZ BRUNO!','FASTER!','NO BRAKES!','GO MARISOL!','YOU ROCK!','GO SEPPO!','DRIFT KING'];
+const crowd=[],CROWD_N=44,CROWD_R2=160*160,DARK=C('#2a2440');
+const fanGeo=(()=>{const mk=(c,ban)=>{const b=new Bld(0,0);b.add(T.box,MX(0,0,0,.5,.6,.35),DARK);b.add(T.box,MX(0,.6,0,.7,.9,.45),c);b.add(T.ico,MX(0,1.85,0,.3,.3,.3),SKIN);if(ban){b.add(T.box,MX(-1.2,2.0,0,.09,1.4,.09),WOOD);b.add(T.box,MX(1.2,2.0,0,.09,1.4,.09),WOOD)}return b.geo()};
+ const a=new Bld(0,0);a.add(T.box,MX(0,0,0,.2,1.0,.2),SKIN);return{body:CROWD.map(c=>[mk(c,0),mk(c,1)]),arm:a.geo()}})();
+const fans=[];for(let n=0;n<CROWD_N;n++){const g=new THREE.Group(),body=inked(fanGeo.body[0][0]),aL=inked(fanGeo.arm),aR=inked(fanGeo.arm);
+ const pL=new THREE.Group(),pR=new THREE.Group();pL.position.set(-.45,1.3,0);pR.position.set(.45,1.3,0);pL.add(aL);pR.add(aR);
+ const bm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.45),new THREE.MeshBasicMaterial({map:bannerTex('GO GO GO!'),side:THREE.DoubleSide}));bm.position.set(0,3.0,.06);
+ g.add(body,pL,pR,bm);g.visible=false;scene.add(g);fans.push({g,body,pL,pR,bm,rec:null,txt:null})}
+let crowdStamp=0;
+function updateCrowd(){
+ const now=performance.now()/1000;crowdStamp++;const near=[];
+ for(const r of crowd){const dx=r.x-car.x,dz=r.z-car.z,d=dx*dx+dz*dz;if(d<CROWD_R2){r.d=d;near.push(r)}}
+ if(near.length>CROWD_N){near.sort((a,b)=>a.d-b.d);near.length=CROWD_N}
+ for(const r of near)r.st=crowdStamp;
+ for(const f of fans)if(f.rec&&f.rec.st!==crowdStamp){f.rec.fan=null;f.rec=null;f.g.visible=false}
+ let fi=0;
+ for(const r of near){if(r.fan)continue;while(fi<fans.length&&fans[fi].rec)fi++;if(fi>=fans.length)break;
+  const f=fans[fi];f.rec=r;r.fan=f;const gm=fanGeo.body[r.c][r.ban?1:0];f.body.children.forEach(m=>m.geometry=gm);
+  f.bm.visible=!!r.ban;if(r.ban&&f.txt!==r.ban){f.txt=r.ban;f.bm.material.map=bannerTex(r.ban);f.bm.material.needsUpdate=true}
+  f.g.position.set(r.x,r.y,r.z);f.g.rotation.y=r.yaw;f.g.visible=true}
+ for(const f of fans){const r=f.rec;if(!r)continue;const w=now*r.sp*9+r.ph;
+  f.g.position.y=r.y+Math.abs(Math.sin(w))*(r.ban?.3:.6);
+  if(r.ban){f.pL.rotation.z=.55+.05*Math.sin(w);f.pR.rotation.z=-.55-.05*Math.sin(w)}
+  else{const a=now*r.sp*8+r.ph;f.pL.rotation.z=.5+.7*Math.sin(a);f.pR.rotation.z=-(.5+.7*Math.sin(a+1.7))}}
+}
 // ================= chunks (road ribbon + props + outlines) =================
 const CH=16,chunks=new Map(),world=new THREE.Group();scene.add(world);
 const PR=new Map(),DIRTY=new Set();
@@ -371,7 +397,7 @@ function buildChunk(ci){
    const hpOut=ak>.02&&k*sd<0;
    // hay bales + spectators on the outside of hard corners
    // no hay bales: nothing roadside may read as an obstacle on the road
-   if(ak>.03&&k*sd<0&&(i&3)===1){for(let q=0;q<3;q++){const [px0,pz0]=roadPt(i,sd*(wl+1.8+rr()*2.5)),c=CROWD[(rr()*CROWD.length)|0],yy2=R.y[i]-.5,px=px0+rr()*3-1.5,pz=pz0+rr()*3-1.5;if(!offRoad(px,pz,.8))continue;pb.add(T.box,MX(px,yy2,pz,.5,1.0,.35,-R.th[i]+PI),c);pb.add(T.ico,MX(px,yy2+1.25,pz,.2,.2,.2),SKIN)}}
+   if(ak>.03&&k*sd<0&&(i&3)===1){for(let q=0;q<4;q++){const [px0,pz0]=roadPt(i,sd*(wl+1.8+rr()*2.5)),ci2=(rr()*CROWD.length)|0,yy2=R.y[i]-.5,px=px0+rr()*3-1.5,pz=pz0+rr()*3-1.5,bn=rr()<.4,tx=CHEER[(rr()*CHEER.length)|0],ph=rr()*TAU,sp=.85+rr()*.4;if(!offRoad(px,pz,.8))continue;crowd.push({ci,x:px,y:yy2,z:pz,yaw:Math.atan2(R.x[i]-px,R.z[i]-pz),c:ci2,ban:bn?tx:null,ph,sp,fan:null,st:0})}}
   }
   // gate arch
   for(let g=0;g<40;g++){const gi=gateIdx(g);if(gi>i)break;if(gi===i){const hwp=CLEAR+1.0,yy=R.y[i];const [lx,lz]=roadPt(i,-hwp),[rx,rz]=roadPt(i,hwp);
@@ -388,7 +414,7 @@ function buildChunk(ci){
  const pg=pb.geo(),pbm=inked(pg,propMat);pbm.children.forEach(m=>m.frustumCulled=true);grp.add(pbm);extra.forEach(e=>grp.add(e));
  world.add(grp);chunks.set(ci,{grp,geos:[rg,pg]});
 }
-function dropChunk(ci){const c=chunks.get(ci);if(!c)return;for(const[k,a]of PR){const b=a.filter(p=>p.ci!==ci);if(b.length!==a.length){if(b.length)PR.set(k,b);else PR.delete(k)}}world.remove(c.grp);c.geos.forEach(g=>g.dispose());c.grp.traverse(o=>{if(o.geometry&&o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.material.dispose()}});chunks.delete(ci)}
+function dropChunk(ci){const c=chunks.get(ci);if(!c)return;for(let q=crowd.length-1;q>=0;q--)if(crowd[q].ci===ci){const r=crowd[q];if(r.fan){r.fan.rec=null;r.fan.g.visible=false}crowd.splice(q,1)}for(const[k,a]of PR){const b=a.filter(p=>p.ci!==ci);if(b.length!==a.length){if(b.length)PR.set(k,b);else PR.delete(k)}}world.remove(c.grp);c.geos.forEach(g=>g.dispose());c.grp.traverse(o=>{if(o.geometry&&o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.material.dispose()}});chunks.delete(ci)}
 function clearWorld(){[...chunks.keys()].forEach(dropChunk)}
 
 // ================= ground (moving window of flat-shaded facets) =================
@@ -634,6 +660,7 @@ addEventListener('touchstart',()=>{if(!TOUCH){TOUCH=true;document.body.classList
 if(matchMedia('(pointer:coarse)').matches||Q.has('touch')){TOUCH=true;document.body.classList.add('touch')}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 let hbT=false,posLast=15,finalPos=15;
+const ORD=['','First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth','Thirteenth','Fourteenth','Fifteenth'];
 function readInput(dt){
  let g=(K.ArrowUp||K.KeyW)?1:0,b=(K.ArrowDown||K.KeyS)?1:0,hb=(K.Space||K.ShiftLeft)?1:0;
  const kt=((K.ArrowRight||K.KeyD)?1:0)-((K.ArrowLeft||K.KeyA)?1:0);ksteer+=(kt-ksteer)*Math.min(1,dt*(kt?11:14));
@@ -677,7 +704,7 @@ function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=
 
 // ================= game state =================
 let state='title',time=CFG.t0,cpDone=0,best=+store.get('hh-cel-best')||0,countT=0,overT=0,maxS=0,pauseFrom='run',prevS=0,lowBeep=0;
-const HH=window.HH={ents,audio:()=>ac&&ac.state,pos:()=>racePos(),conflictT:(x,z)=>conflict(x,z),regen(seed,n){resetRoad(seed);ensureRoad(n)},bot:Q.has('bot'),botSpeed:1,car,R,get state(){return state},get cp(){return cpDone},get time(){return time},get frames(){return frames},tp(s){const i=Math.floor(s/SEG);ensureRoad(i+300);placeCar(i);syncWorld(true)}};
+const HH=window.HH={ents,crowd,audio:()=>ac&&ac.state,pos:()=>racePos(),conflictT:(x,z)=>conflict(x,z),regen(seed,n){resetRoad(seed);ensureRoad(n)},bot:Q.has('bot'),botSpeed:1,car,R,get state(){return state},get cp(){return cpDone},get time(){return time},get frames(){return frames},tp(s){const i=Math.floor(s/SEG);ensureRoad(i+300);placeCar(i);syncWorld(true)}};
 function placeCar(i){car.air=false;car.vy=car.vyG=0;car.gy=R.y[i];car.x=R.x[i];car.z=R.z[i];car.H=R.th[i];car.vx=car.vz=0;car.w=0;car.grip=8.5;car.thr=0;car.vf=car.vl=0;car.s=i*SEG;car.y=R.y[i]}
 function msg(t,sub){const m=$('#msg');m.innerHTML=t+(sub?'<small>'+sub+'</small>':'');m.classList.remove('show');void m.offsetWidth;m.classList.add('show')}
 function card(h){const c=$('#card');c.querySelector('.in').innerHTML=h;c.hidden=false;document.body.classList.remove('play')}
@@ -938,7 +965,7 @@ function frame(t){
  requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||.016);last=t;
  if(state!=='pause'){acc+=dt;let n=0;while(acc>=1/120&&n++<12){simulate(1/120);acc-=1/120}}
  if(state==='title'){car.vx=car.vz=0}
- syncWorld(false);rebuildGround(false);applyTheme();updateCam(dt);updateSnow(dt);updateCarVisual(dt);updateNight();updateParticles(dt);
+ syncWorld(false);rebuildGround(false);applyTheme();updateCam(dt);updateSnow(dt);updateCarVisual(dt);updateNight();updateCrowd();updateParticles(dt);
  sky.position.copy(cam.position);far.position.set(cam.position.x,car.y,cam.position.z);updateFar(dt);clouds.position.set(cam.position.x,car.y-30,cam.position.z);clouds.rotation.y+=dt*.01;
  sunL.target.position.set(0,0,0);
  updateNotes();updateCue();updateHud();speedLines();audioUpdate();renderer.render(scene,cam);frames++}
