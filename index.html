@@ -785,7 +785,7 @@ function musicUpdate(run){if(!ac)return;
  if(!mg){mg=ac.createGain();mg.gain.value=0;mg.connect(ac.destination)}
  if(!mBuf&&!mLoad){mLoad=1;fetch('audio/anthem.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{mBuf=b}).catch(()=>{mLoad=2})}
  if(mBuf&&!mSrc){mSrc=ac.createBufferSource();mSrc.buffer=mBuf;mSrc.loop=true;mSrc.connect(mg);mSrc.start(0)}
- mg.gain.setTargetAtTime(run?1.3:0,ac.currentTime,.25)}
+ mg.gain.setTargetAtTime(run?1.56:0,ac.currentTime,.25)}
 function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=Math.abs(car.vf),gears=[0,15,27,39,52,70];let gi=0;while(gi<5&&v>gears[gi+1])gi++;const rpm=clamp((v-gears[gi])/(gears[gi+1]-gears[gi]),0,1);
  musicUpdate(run);
  {const T=ac.currentTime,f=42+rpm*80+gi*4+car.thr*14,k=.06;eo.frequency.setTargetAtTime(f,T,k);eo2.frequency.setTargetAtTime(f*1.014,T,k);eo3.frequency.setTargetAtTime(f*.5,T,k);elf.frequency.setTargetAtTime(f*.5,T,k);
