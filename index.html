@@ -130,20 +130,20 @@ body.hbon #hbi{display:block}
 #card.home .in{max-width:none;height:100%;margin:0;background:none;border:0;border-radius:0;box-shadow:none;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;overflow-y:auto}
 #card.home .tg{display:flex;flex-direction:column;width:100%;max-width:460px;margin:0 auto;min-height:100%}
 #card.home .tgt{display:contents}
-#card.home .tgh{order:0;margin-bottom:auto;padding-top:4vh}
+#card.home .tgh{order:0;margin-bottom:6px;padding-top:4vh}
 #card.home .tgh h2{font-size:clamp(12px,3.4vw,16px);color:var(--w);text-shadow:2px 2px 0 var(--ink);margin:0 0 6px}
 #card.home .tgh h1{font-size:min(12.4vw,64px);line-height:.95;margin:0;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),2px 2px var(--ink),-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),5px 6px 0 var(--ink)}
 #card.home .tgd,#card.home .how,#card.home .hs,#card.home .keys,#card.home .hs:empty{display:none!important}
-#card.home .tg.showhow .tgd{display:block!important;order:2}
-#card.home .tg.showhow .how{display:block!important;order:2;margin:8px 0;padding:10px 14px;background:var(--w);color:var(--ink);border:4px solid var(--ink);border-radius:16px;box-shadow:8px 8px 0 var(--ink)}
-#card.home .tg.showhs .hs:not(:empty){display:block!important;order:2;background:var(--y);box-shadow:5px 5px 0 var(--ink)}
+#card.home .tg.showhow .tgd{display:block!important;order:3}
+#card.home .tg.showhow .how{display:block!important;order:3;margin:8px 0;padding:10px 14px;background:var(--w);color:var(--ink);border:4px solid var(--ink);border-radius:16px;box-shadow:8px 8px 0 var(--ink)}
+#card.home .tg.showhs .hs:not(:empty){display:block!important;order:3;background:var(--y);box-shadow:5px 5px 0 var(--ink)}
 #card.home .demo{margin:8px 0 0}
-#card.home button.go{order:3;width:100%;font-size:clamp(26px,8vw,36px);padding:12px 20px;margin-top:10px}
-#card.home .chips{display:flex;gap:10px;order:4;margin-top:12px}
+#card.home button.go{order:1;width:100%;font-size:clamp(26px,8vw,36px);padding:12px 20px;margin-top:10px}
+#card.home .chips{display:flex;gap:10px;order:2;margin-top:12px}
 #card.home .chips button{flex:1;font:900 italic 14px/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:.06em;padding:11px 6px;background:var(--w);color:var(--ink);border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
 #card.home .chips button.on{background:var(--y)}
 #card.home .chips button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-#card.home .foot{order:5;margin-top:12px}
+#card.home .foot{order:4;margin-top:auto;padding-top:12px}
 }
 @media(orientation:landscape){
 #card.home{background-image:url(home-bg-land.png);background-position:center 65%}
