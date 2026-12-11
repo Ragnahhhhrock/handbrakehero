@@ -274,8 +274,8 @@ function legAt(s){let k=0;while(gateS(k+1)<=s)k++;return k}
 function resetRoad(seed){R.seed=seed;R.rng=mulberry(seed);R.n=0;R.x=[0];R.z=[0];R.y=[0];R.th=[0];R.k=[];R.plan=new Array(50).fill(0);R.ev=[];R.jumps=[];R.pcs=[];R.safe=0;R.rw=0;R.fine.clear();R.coarse.clear();R.dev=0;R.gs=[0];H0=Hfn(0);R.y[0]=0}
 const DIRN=sg=>sg>0?'RIGHT':'LEFT';
 const jumpH=s=>{let h=0;for(const j of R.jumps){const u=s-j;if(u<0||u>34)continue;h+=u<16?1.7*sstep(0,16,u):u<24?1.7*(1-sstep(16,24,u)):0}return h};
-function conflict(x,z){const cx=Math.floor(x/32),cz=Math.floor(z/32),lim=R.n-8;for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=R.fine.get((cx+dx)*100003+(cz+dz));if(!a)continue;for(let q=0;q<a.length;q++){const i=a[q];if(i>=lim)continue;const mx=(R.x[i]+R.x[i+1])/2-x,mz=(R.z[i]+R.z[i+1])/2-z;if(mx*mx+mz*mz<676)return true}}return false}
-function simOK(arr){let x=R.x[R.n],z=R.z[R.n],th=R.th[R.n];for(let j=0;j<arr.length;j++){const k=arr[j],mid=th+.5*k*SEG;x+=SEG*Math.sin(mid);z-=SEG*Math.cos(mid);th+=k*SEG;if(j>=3&&conflict(x,z))return false}return true}
+function conflict(x,z,rad,skip){rad=rad||26;const cr=Math.ceil(rad/32),cx=Math.floor(x/32),cz=Math.floor(z/32),lim=R.n-(skip||8),r2=rad*rad;for(let dx=-cr;dx<=cr;dx++)for(let dz=-cr;dz<=cr;dz++){const a=R.fine.get((cx+dx)*100003+(cz+dz));if(!a)continue;for(let q=0;q<a.length;q++){const i=a[q];if(i>=lim)continue;const mx=(R.x[i]+R.x[i+1])/2-x,mz=(R.z[i]+R.z[i+1])/2-z;if(mx*mx+mz*mz<r2)return true}}return false}
+function simOK(arr){let x=R.x[R.n],z=R.z[R.n],th=R.th[R.n];for(let j=0;j<arr.length;j++){const k=arr[j],mid=th+.5*k*SEG;x+=SEG*Math.sin(mid);z-=SEG*Math.cos(mid);th+=k*SEG;if(j>=3&&(conflict(x,z)||conflict(x,z,60,36)))return false}return true}
 function mkPiece(type,sign,rng){
  const arr=[],P={arr,dev:0,type,sign,rad:0,A:0};
  const corner=(sg,rad,A)=>{const kp=sg/rad,len=A*rad/.75,n=Math.max(4,Math.ceil(len/SEG));for(let j=0;j<n;j++){const u=(j+.5)/n;arr.push(kp*sstep(0,.25,u)*(1-sstep(.75,1,u)))}P.dev+=sg*A;P.rad=rad;P.A=A};
@@ -413,7 +413,9 @@ function buildChunk(ci){
  const RP=rb.P,RC=rb.Cc;
  const strip=(i,l0,l1,d0,col)=>{const a=pt(i,l0,d0),b=pt(i,l1,d0),c=pt(i+1,l1,d0),d=pt(i+1,l0,d0);for(const v of[a,b,c,a,c,d]){RP.push(v[0],v[1],v[2]);RC.push(col.r,col.g,col.b)}};
  const cp=[];for(let k=0;k<2;k++){}
+ const RO=[];
  for(let i=i0;i<i1;i++){
+  RO.push(RP.length/3);
   const th=TH(legAt(i*SEG)),sh=(i>>1)&1,hw=CFG.hw,kk=Math.abs(R.k[i])>.004;
   let gate=false,row=0;for(let k=0;k<30;k++){const g=gateIdx(k);if(g>i+2)break;if(i===g){gate=true;row=0}else if(i===g+1){gate=true;row=1}}
   const loose=th.surf!=='tarmac';
@@ -466,7 +468,7 @@ function buildChunk(ci){
      if(GQ.d>=need){recProp(ci,x,z,need+2);let tot=0;th.props.forEach(a=>tot+=a[1]);let q=rr()*tot,nm=th.props[0][0];for(const a of th.props){if((q-=a[1])<=0){nm=a[0];break}}PROP[nm](pb,x,GQ.h,z,.8+rr()*.7,rr,th)}}n--}}
  }
  const pg=pb.geo(),pbm=inked(pg,propMat);pbm.children.forEach(m=>m.frustumCulled=true);grp.add(pbm);extra.forEach(e=>grp.add(e));
- world.add(grp);chunks.set(ci,{grp,geos:[rg,pg]});
+ world.add(grp);chunks.set(ci,{grp,geos:[rg,pg],rg,ro:RO,i0,i1,nv:RP.length/3});
 }
 function dropChunk(ci){const c=chunks.get(ci);if(!c)return;for(let q=crowd.length-1;q>=0;q--)if(crowd[q].ci===ci){const r=crowd[q];if(r.fan){r.fan.rec=null;r.fan.g.visible=false}crowd.splice(q,1)}for(const[k,a]of PR){const b=a.filter(p=>p.ci!==ci);if(b.length!==a.length){if(b.length)PR.set(k,b);else PR.delete(k)}}world.remove(c.grp);c.geos.forEach(g=>g.dispose());c.grp.traverse(o=>{if(o.geometry&&o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.material.dispose()}});chunks.delete(ci)}
 function clearWorld(){[...chunks.keys()].forEach(dropChunk)}
@@ -796,7 +798,7 @@ function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=
 
 // ================= game state =================
 let state='title',time=CFG.t0,cpDone=0,best=+store.get('hh-cel-best')||0,countT=0,overT=0,maxS=0,pauseFrom='run',prevS=0,lowBeep=0;
-const HH=window.HH={ents,crowd,audio:()=>ac&&ac.state,flash:()=>flashT,lift:()=>liftT,pos:()=>racePos(),conflictT:(x,z)=>conflict(x,z),regen(seed,n){resetRoad(seed);ensureRoad(n)},bot:Q.has('bot'),botSpeed:1,car,R,get state(){return state},get cp(){return cpDone},get time(){return time},get frames(){return frames},tp(s){const i=Math.floor(s/SEG);ensureRoad(i+300);placeCar(i);syncWorld(true)}};
+const HH=window.HH={R,ents,crowd,audio:()=>ac&&ac.state,flash:()=>flashT,lift:()=>liftT,pos:()=>racePos(),conflictT:(x,z)=>conflict(x,z),regen(seed,n){resetRoad(seed);ensureRoad(n)},bot:Q.has('bot'),botSpeed:1,car,R,get state(){return state},get cp(){return cpDone},get time(){return time},get frames(){return frames},tp(s){const i=Math.floor(s/SEG);ensureRoad(i+300);placeCar(i);syncWorld(true)}};
 function placeCar(i){car.air=false;car.vy=car.vyG=0;car.gy=R.y[i];car.x=R.x[i];car.z=R.z[i];car.H=R.th[i];car.vx=car.vz=0;car.w=0;car.grip=8.5;car.thr=0;car.vf=car.vl=0;car.s=i*SEG;car.y=R.y[i]}
 function msg(t,sub){const m=$('#msg');m.innerHTML=t+(sub?'<small>'+sub+'</small>':'');m.classList.remove('show');void m.offsetWidth;m.classList.add('show')}
 function card(h){const c=$('#card');c.classList.remove('home');c.querySelector('.in').innerHTML=h;c.hidden=false;document.body.classList.remove('play')}
@@ -938,6 +940,9 @@ function syncWorld(force){
  for(const d of DIRTY){DIRTY.delete(d);if(chunks.has(d)){dropChunk(d);buildChunk(d)}break}
  let built=0;for(let i=ci-1;i<=ci+8&&built<(force?99:1);i++){if(i>=0&&!chunks.has(i)){buildChunk(i);built++}}
  for(const k of[...chunks.keys()])if(k<ci-2)dropChunk(k);
+ // one road only: never draw road more than a few metres behind the car, so the stretch just driven can't show up beside the road ahead as a fork
+ const ic=Math.floor(clamp(car.s,0,1e9)/SEG)-5;
+ for(const [k,c] of chunks){if(!c.rg)continue;const on=k>=ci-1&&c.i1>ic;c.grp.visible=on;const a=on&&ic>c.i0?c.ro[ic-c.i0]:0;c.rg.setDrawRange(a,c.nv-a)}
 }
 const _sunDir=new THREE.Vector3();
 function applyTheme(){
