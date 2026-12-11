@@ -399,6 +399,10 @@ function buildChunk(ci){
    // no hay bales: nothing roadside may read as an obstacle on the road
    if(ak>.03&&k*sd<0&&(i&3)===1){for(let q=0;q<4;q++){const [px0,pz0]=roadPt(i,sd*(wl+1.8+rr()*2.5)),ci2=(rr()*CROWD.length)|0,yy2=R.y[i]-.5,px=px0+rr()*3-1.5,pz=pz0+rr()*3-1.5,bn=rr()<.4,tx=CHEER[(rr()*CHEER.length)|0],ph=rr()*TAU,sp=.85+rr()*.4;if(!offRoad(px,pz,.8))continue;crowd.push({ci,x:px,y:yy2,z:pz,yaw:Math.atan2(R.x[i]-px,R.z[i]-pz),c:ci2,ban:bn?tx:null,ph,sp,fan:null,st:0})}}
   }
+  // small groups of fans along the straights too
+  if(Math.abs(R.k[i])<.004&&(i%7)===3)for(const sd of[-1,1]){if(rr()<.45)continue;const n=2+((rr()*3)|0),lat0=sd*(wl+2.5+rr()*3);
+   for(let q=0;q<n;q++){const [px,pz]=roadPt(i,lat0+sd*rr()*2.5),[cx,cz]=roadPt(i,0);if(!offRoad(px+Math.sin(R.th[i])*(rr()*3-1.5),pz,.8))continue;
+    crowd.push({ci,x:px+Math.sin(R.th[i])*(rr()*4-2),y:R.y[i]-.5,z:pz-Math.cos(R.th[i])*(rr()*4-2),yaw:Math.atan2(cx-px,cz-pz),c:(rr()*CROWD.length)|0,ban:rr()<.4?CHEER[(rr()*CHEER.length)|0]:null,ph:rr()*TAU,sp:.85+rr()*.4,fan:null,st:0})}}
   // gate arch
   for(let g=0;g<40;g++){const gi=gateIdx(g);if(gi>i)break;if(gi===i){const hwp=CLEAR+1.0,yy=R.y[i];const [lx,lz]=roadPt(i,-hwp),[rx,rz]=roadPt(i,hwp);
     pb.add(T.box,MX(lx,yy-.3,lz,.7,7.2,.7,-R.th[i]),(g?YEL:WHITE));pb.add(T.box,MX(rx,yy-.3,rz,.7,7.2,.7,-R.th[i]),(g?YEL:WHITE));
