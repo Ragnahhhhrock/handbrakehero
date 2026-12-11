@@ -100,6 +100,12 @@ body.hbon #hbi{display:block}
 #card .hs li{display:grid;grid-template-columns:22px 1fr 54px 44px;gap:6px;text-align:left;border-radius:6px;padding:0 4px}
 #card .hs li.new{background:var(--ink);color:var(--y)}
 #card .hs .r{opacity:.7}#card .hs .c,#card .hs .p{text-align:right;font-size:12px;opacity:.8}
+#card .hs i{font-style:normal;font-weight:900;margin-left:6px;opacity:.75}
+#card .nm{display:flex;gap:6px;margin:8px 0 2px}
+#card .nm input{flex:1;min-width:0;font:800 16px system-ui,sans-serif;text-transform:uppercase;padding:8px;border:3px solid var(--ink);border-radius:10px;background:var(--w);color:var(--ink)}
+#card .nm button{font:900 13px system-ui,sans-serif;padding:8px 10px;border:3px solid var(--ink);border-radius:10px;background:var(--b);color:#fff;cursor:pointer}
+#card .nm button:disabled{opacity:.5}
+#card .nmm{margin:2px 0 0;font:800 13px system-ui,sans-serif;min-height:1em}
 /* ---- home screen: animated how-to demo ---- */
 #card .tg{display:flex;flex-direction:column}
 #card .demo{margin:8px 0 6px}
@@ -642,10 +648,10 @@ function puff(x,y,z,vx,vy,vz,col,s){const p=puffs[puffI++%puffs.length];p.m.posi
 
 // ================= input =================
 const K={};let TOUCH=false,ksteer=0;
-addEventListener('keydown',e=>{K[e.code]=1;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;K[e.code]=1;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(e.code==='Escape'||e.code==='KeyP')togglePause();if(e.code==='KeyR'&&state==='run')respawn();if(e.code==='KeyT')document.body.classList.toggle('touch');
  if((e.code==='Enter'||e.code==='Space')&&!$('#card').hidden){const b=$('#card button.go');if(b){e.preventDefault();b.click()}}audioStart()});
-addEventListener('keyup',e=>{K[e.code]=0});
+addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;K[e.code]=0});
 {const z=$('#wheelZ'),wh=$('#wheel'),LOCK=50*PI/180;let pid=null,ang=0,last=0,cx=0,cy=0,raf=0,tp=0;
  const draw=()=>{wh.style.transform='rotate('+(ang*180/PI).toFixed(1)+'deg)';const v=ang/LOCK,a=Math.abs(v)<.015?0:(Math.abs(v)-.015)/.985;K.tax=pid===null&&Math.abs(ang)<.002?null:Math.sign(v)*Math.min(1,Math.pow(a,.75)*1.4)};
  const spring=t=>{const dt=Math.min(.05,(t-tp)/1000||.016);tp=t;if(pid!==null){raf=0;return}ang*=Math.exp(-dt*14);if(Math.abs(ang)<.002)ang=0;draw();raf=ang?requestAnimationFrame(spring):0};
@@ -717,12 +723,25 @@ function newRun(){
  clearWorld();clearEnts();notesEl.innerHTML='';cpNoted=0;resetRoad((Math.random()*1e9)|0);ensureRoad(330);placeCar(8);time=CFG.t0;cpDone=0;maxS=prevS=0;car.hit=0;hbT=false;document.body.classList.remove('hbon');
  syncWorld(true);for(let i=0;i<9;i++)buildChunk(i);rebuildGround(true);
 }
-function startRun(){unlockAudio();newRun();spawnField();posLast=FIELD;finalPos=FIELD;hideCard();state='count';countT=3.4;audioStart();msg('READY','HOLD BRAKE = HANDBRAKE');say('Get ready. Fifteenth on the grid.',3)}
+function startRun(){runToken=null;api('/start',{}).then(j=>{runToken=j.token}).catch(()=>{});unlockAudio();newRun();spawnField();posLast=FIELD;finalPos=FIELD;hideCard();state='count';countT=3.4;audioStart();msg('READY','HOLD BRAKE = HANDBRAKE');say('Get ready. Fifteenth on the grid.',3)}
 let scores=(()=>{try{const a=JSON.parse(store.get('hh-cel-scores')||'[]');if(Array.isArray(a)&&a.length)return a.filter(x=>x&&x.d>0).sort((p,q)=>q.d-p.d).slice(0,10)}catch(e){}return best>0?[{d:Math.round(best),cp:0,pos:0,t:0}]:[]})(),lastScore=null;
 function addScore(e){scores.push(e);scores.sort((a,b)=>b.d-a.d);scores=scores.slice(0,10);lastScore=scores.includes(e)?e:null;store.set('hh-cel-scores',JSON.stringify(scores))}
-function scoresHtml(n=5){if(!scores.length)return'';return`<div class="hs"><h3>HIGH SCORES</h3><ol>${scores.slice(0,n).map((e,i)=>`<li${e===lastScore?' class="new"':''}><span class="r">${i+1}</span><span class="d">${(e.d/1000).toFixed(2)} km</span><span class="c">${e.cp?e.cp+' CP':''}</span><span class="p">${e.pos?e.pos+'/'+FIELD:''}</span></li>`).join('')}</ol></div>`}
+const API='https://scores.handbrakehero.com/api';
+let runToken=null,globalTop=null,nameStore=()=>store.get('hh-name')||'';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const localList=()=>scores.map(e=>({d:e.d,cp:e.cp,pos:e.pos,n:'',self:e===lastScore}));
+const globalList=g=>g.map(e=>({d:e.distance,cp:e.checkpoints,pos:e.position,n:e.name}));
+function scoresHtml(n=5,list=localList(),hl=-1,title='HIGH SCORES'){if(!list.length)return'<div class="hs" id="hsBox"></div>';return`<div class="hs" id="hsBox"><h3>${title}</h3><ol>${list.slice(0,n).map((e,i)=>`<li${e.self||i===hl?' class="new"':''}><span class="r">${i+1}</span><span class="d">${(e.d/1000).toFixed(2)} km${e.n?' <i>'+esc(e.n)+'</i>':''}</span><span class="c">${e.cp?e.cp+' CP':''}</span><span class="p">${e.pos?e.pos+'/'+FIELD:''}</span></li>`).join('')}</ol></div>`}
+function fillBox(html){const b=$('#hsBox');if(b)b.outerHTML=html}
+async function api(path,body){const r=await fetch(API+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Offline');return j}
+async function loadGlobal(into){try{const j=await api('/scores?limit=5');globalTop=j.scores;if(into&&state===into&&!$('#card').hidden)fillBox(scoresHtml(5,globalList(globalTop),-1,'WORLD TOP 5'))}catch(e){}}
 function endRun(){state='over';overT=0;finalPos=racePos();if(maxS>best){best=maxS;store.set('hh-cel-best',String(Math.round(best)))}const d=Math.round(maxS);lastScore=null;if(d>0)addScore({d,cp:cpDone,pos:finalPos,t:Date.now()})}
-function showOver(){const d=Math.round(maxS);card(`<h2>THE CLOCK WON</h2><h1>TIME UP!</h1><div class="stats"><div><small>CHECKPOINTS</small><b>${cpDone}</b></div><div><small>DISTANCE</small><b>${(d/1000).toFixed(2)} km</b></div><div><small>BEST</small><b>${(best/1000).toFixed(2)} km</b></div><div><small>POSITION</small><b>${finalPos}/${FIELD}</b></div></div>${scoresHtml(5)}<button class="go" id="go">TRY AGAIN</button>`);$('#go').onclick=startRun}
+function showOver(){const d=Math.round(maxS);card(`<h2>THE CLOCK WON</h2><h1>TIME UP!</h1><div class="stats"><div><small>CHECKPOINTS</small><b>${cpDone}</b></div><div><small>DISTANCE</small><b>${(d/1000).toFixed(2)} km</b></div><div><small>BEST</small><b>${(best/1000).toFixed(2)} km</b></div><div><small>POSITION</small><b>${finalPos}/${FIELD}</b></div></div><div class="nm" id="nmRow"><input id="nm" maxlength="12" placeholder="YOUR NAME" autocomplete="off" value="${esc(nameStore())}"><button id="sub">SUBMIT SCORE</button></div><p id="nmMsg" class="nmm"></p>${scoresHtml(5)}<button class="go" id="go">TRY AGAIN</button>`);$('#go').onclick=startRun;
+ const row=$('#nmRow');if(!runToken||d<1)row.hidden=true;
+ const submit=async()=>{const name=$('#nm').value.trim();if(!name)return;$('#sub').disabled=true;$('#nmMsg').textContent='Submitting…';
+  try{const j=await api('/scores',{token:runToken,name,distance:d,checkpoints:cpDone,position:finalPos});store.set('hh-name',j.name);runToken=null;globalTop=j.scores;row.hidden=true;$('#nmMsg').textContent='World rank #'+j.rank;fillBox(scoresHtml(5,globalList(j.scores),j.rank<=5?j.rank-1:-1,'WORLD TOP 5'))}
+  catch(e){$('#sub').disabled=false;$('#nmMsg').textContent=e.message}};
+ $('#sub').onclick=submit;$('#nm').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}}}
 const DEMO_SVG=`<svg id="demoSvg" viewBox="0 0 320 178" aria-label="Animated demo: tap brake, hold brake for handbrake, gas out of the hairpin">
 <rect width="320" height="178" fill="#7bd35b"/>
 <path d="M8 98H228C271 98 271 34 228 34H8" fill="none" stroke="#1a1030" stroke-width="32" stroke-linecap="butt"/>
@@ -777,8 +796,8 @@ function demoStart(){
   demoRaf=requestAnimationFrame(frame)}
  demoRaf=requestAnimationFrame(frame)}
 function showTitle(){clearEnts();lastScore=null;const h=TOUCH?['Left thumb turns the <b>WHEEL</b>. Right thumb: <b>GAS</b> and <b>BRAKE</b>.','<b>TAP BRAKE</b> to slow down for a hairpin.','Then <b>HOLD BRAKE</b> (long press) for the <b>handbrake</b> and flick the car round.']:['<b>↑/W</b> gas · <b>↓/S</b> brake · <b>←→/A D</b> steer.','<b>TAP ↓</b> to slow down for a hairpin.','Then <b>HOLD SPACE</b> for the <b>handbrake</b> and flick the car round.'];
- card(`<div class="tg"><div class="tgh"><h2>1990s RALLY</h2><h1>HANDBRAKE <br>HERO</h1></div><div class="tgd"><div class="demo">${DEMO_SVG}</div></div><div class="tgt"><ol class="how"><li><span class="n">1</span><span>${h[0]}</span></li><li><span class="n">2</span><span>${h[1]}</span></li><li><span class="n">3</span><span>${h[2]}</span></li><li><span class="n">4</span><span><b>GAS</b> out of the corner. Beat the clock and pass all 14 rivals: you start 15th!</span></li></ol><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${scoresHtml(5)}</div></div>`);
- $('#go').onclick=startRun;$('#keysT').innerHTML=TOUCH?'A big prompt and your co-driver tell you exactly when to brake.':'R back on road (−3 s) · Esc pause · a big prompt and your co-driver tell you when to brake';demoStart()}
+ card(`<div class="tg"><div class="tgh"><h2>1990s RALLY</h2><h1>HANDBRAKE <br>HERO</h1></div><div class="tgd"><div class="demo">${DEMO_SVG}</div></div><div class="tgt"><ol class="how"><li><span class="n">1</span><span>${h[0]}</span></li><li><span class="n">2</span><span>${h[1]}</span></li><li><span class="n">3</span><span>${h[2]}</span></li><li><span class="n">4</span><span><b>GAS</b> out of the corner. Beat the clock and pass all 14 rivals: you start 15th!</span></li></ol><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${scoresHtml(5,globalTop?globalList(globalTop):localList(),-1,globalTop?'WORLD TOP 5':'HIGH SCORES')}</div></div>`);
+ $('#go').onclick=startRun;$('#keysT').innerHTML=TOUCH?'A big prompt and your co-driver tell you exactly when to brake.':'R back on road (−3 s) · Esc pause · a big prompt and your co-driver tell you when to brake';demoStart();loadGlobal('title')}
 function togglePause(){if(state==='run'||state==='count'){pauseFrom=state;state='pause';card(`<h2>PAUSED</h2><h1>HOLD ON</h1><button class="go" id="go">RESUME</button><p style="margin-top:12px"><a href="#" id="qt" style="color:#2457ff">Quit to menu</a></p>`);$('#go').onclick=togglePause;$('#qt').onclick=e=>{e.preventDefault();state='title';showTitle()}}else if(state==='pause'){state=pauseFrom;hideCard()}}
 $('#bPause').onclick=togglePause;$('#bReset').onclick=()=>{if(state==='run')respawn()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='run'||state==='count'))togglePause()});

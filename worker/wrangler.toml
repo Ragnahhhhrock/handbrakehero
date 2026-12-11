@@ -1,0 +1,13 @@
+name = "handbrakehero-scores"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Serves the API at https://scores.handbrakehero.com (DNS record is created on deploy;
+# the handbrakehero.com zone must be in this Cloudflare account).
+routes = [{ pattern = "scores.handbrakehero.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "handbrakehero-scores"
+database_id = "20077fef-6f8d-418a-bf50-d10373087d05"
