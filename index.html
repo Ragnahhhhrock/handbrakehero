@@ -16,7 +16,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1a1030">
-<link rel="preload" as="image" href="home-bg.png">
+<link rel="preload" as="image" href="home-bg.png" media="(orientation:portrait)">
+<link rel="preload" as="image" href="home-bg-land.png" media="(orientation:landscape)">
 <title>Handbrake Hero</title>
 <style>
 :root{--ink:#1a1030;--y:#ffd21f;--r:#ff3b30;--b:#2457ff;--w:#fff8e6}
@@ -122,9 +123,9 @@ body.hbon #hbi{display:block}
 #dcap{font:900 italic 15px "Arial Black",Impact,system-ui,sans-serif}
 @media(max-height:500px) and (orientation:landscape){#card .in{max-width:780px}#card .tg{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:center;text-align:left}#card .tgh{grid-column:1;grid-row:1}#card .tgd{grid-column:2;grid-row:1/4}#card .tgt{grid-column:1;grid-row:2}#card .tg h1,#card .tg h2{text-align:center}.how{font-size:12px;margin:2px 0 6px}.how li{margin:3px 0}}
 @media(max-height:500px){#card{padding:8px}#card .in{padding:8px 14px}#card h1{font-size:26px;margin:0 0 4px}#card h1 br{display:none}#card p{font-size:12px;margin:3px 0 6px}button.go{font-size:20px;padding:6px 20px}#cue{top:16%;padding:3px 12px 4px;border-width:2px;box-shadow:2px 2px 0 rgba(26,16,48,.55)}#cue b{font-size:clamp(16px,5.5vh,26px)}#cue small{font-size:10px;margin-top:3px}#touch{--wh:min(62vh,200px);--pw:min(14vw,74px)}.box b{font-size:24px}#hTime b{font-size:34px}}
-/* ---- portrait home screen: pixel-art background, menu layered on top ---- */
+/* ---- home screen: pixel-art background (portrait + landscape art), menu layered on top ---- */
 .chips{display:none}
-@media(orientation:portrait){
+@media screen{
 #card.home{background:var(--ink) url(home-bg.png) center/cover no-repeat;image-rendering:pixelated;padding:0;overflow:hidden}
 #card.home .in{max-width:none;height:100%;margin:0;background:none;border:0;border-radius:0;box-shadow:none;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;overflow-y:auto}
 #card.home .tg{display:flex;flex-direction:column;width:100%;max-width:460px;margin:0 auto;min-height:100%}
@@ -143,6 +144,14 @@ body.hbon #hbi{display:block}
 #card.home .chips button.on{background:var(--y)}
 #card.home .chips button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 #card.home .foot{order:5;margin-top:12px}
+}
+@media(orientation:landscape){
+#card.home{background-image:url(home-bg-land.png);background-position:center 65%}
+#card.home .tg{margin:0;max-width:min(440px,44vw)}
+#card.home .tgh{padding-top:1vh}
+#card.home .tgh h1{font-size:min(6.2vw,13vh,64px)}
+#card.home h1 br{display:inline}
+#card.home .foot{justify-content:flex-start}
 }
 </style>
 </head>
