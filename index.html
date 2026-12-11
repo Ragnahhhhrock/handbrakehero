@@ -93,6 +93,13 @@ body.hbon #hbi{display:block}
 #pB.cue{outline:5px solid var(--y);outline-offset:5px;animation:pedcue .3s steps(2) infinite}
 @keyframes pedcue{50%{outline-color:var(--r);margin-bottom:6px}}
 @media(orientation:portrait){#touch{--wh:min(46vw,230px);--pw:min(17vw,84px)}.ped{font-size:13px}#hTime b{font-size:38px}.box b{font-size:26px}#hSpd b{font-size:30px}}
+/* ---- high scores ---- */
+#card .hs{margin:10px 0 4px;background:var(--y);border:3px solid var(--ink);border-radius:10px;padding:6px 10px;box-shadow:3px 3px 0 var(--ink)}
+#card .hs h3{margin:0 0 4px;font-size:14px;letter-spacing:.12em;text-align:center}
+#card .hs ol{list-style:none;margin:0;padding:0;font:800 14px/1.5 system-ui,sans-serif;font-style:normal}
+#card .hs li{display:grid;grid-template-columns:22px 1fr 54px 44px;gap:6px;text-align:left;border-radius:6px;padding:0 4px}
+#card .hs li.new{background:var(--ink);color:var(--y)}
+#card .hs .r{opacity:.7}#card .hs .c,#card .hs .p{text-align:right;font-size:12px;opacity:.8}
 /* ---- home screen: animated how-to demo ---- */
 #card .tg{display:flex;flex-direction:column}
 #card .demo{margin:8px 0 6px}
@@ -680,8 +687,11 @@ function newRun(){
  syncWorld(true);for(let i=0;i<9;i++)buildChunk(i);rebuildGround(true);
 }
 function startRun(){unlockAudio();newRun();spawnField();posLast=FIELD;finalPos=FIELD;hideCard();state='count';countT=3.4;audioStart();msg('READY','HOLD BRAKE = HANDBRAKE');say('Get ready. Fifteenth on the grid.',3)}
-function endRun(){state='over';overT=0;finalPos=racePos();if(maxS>best){best=maxS;store.set('hh-cel-best',String(Math.round(best)))}}
-function showOver(){const d=Math.round(maxS);card(`<h2>THE CLOCK WON</h2><h1>TIME UP!</h1><div class="stats"><div><small>CHECKPOINTS</small><b>${cpDone}</b></div><div><small>DISTANCE</small><b>${(d/1000).toFixed(2)} km</b></div><div><small>BEST</small><b>${(best/1000).toFixed(2)} km</b></div><div><small>POSITION</small><b>${finalPos}/${FIELD}</b></div></div><button class="go" id="go">TRY AGAIN</button>`);$('#go').onclick=startRun}
+let scores=(()=>{try{const a=JSON.parse(store.get('hh-cel-scores')||'[]');if(Array.isArray(a)&&a.length)return a.filter(x=>x&&x.d>0).sort((p,q)=>q.d-p.d).slice(0,10)}catch(e){}return best>0?[{d:Math.round(best),cp:0,pos:0,t:0}]:[]})(),lastScore=null;
+function addScore(e){scores.push(e);scores.sort((a,b)=>b.d-a.d);scores=scores.slice(0,10);lastScore=scores.includes(e)?e:null;store.set('hh-cel-scores',JSON.stringify(scores))}
+function scoresHtml(n=5){if(!scores.length)return'';return`<div class="hs"><h3>HIGH SCORES</h3><ol>${scores.slice(0,n).map((e,i)=>`<li${e===lastScore?' class="new"':''}><span class="r">${i+1}</span><span class="d">${(e.d/1000).toFixed(2)} km</span><span class="c">${e.cp?e.cp+' CP':''}</span><span class="p">${e.pos?e.pos+'/'+FIELD:''}</span></li>`).join('')}</ol></div>`}
+function endRun(){state='over';overT=0;finalPos=racePos();if(maxS>best){best=maxS;store.set('hh-cel-best',String(Math.round(best)))}const d=Math.round(maxS);lastScore=null;if(d>0)addScore({d,cp:cpDone,pos:finalPos,t:Date.now()})}
+function showOver(){const d=Math.round(maxS);card(`<h2>THE CLOCK WON</h2><h1>TIME UP!</h1><div class="stats"><div><small>CHECKPOINTS</small><b>${cpDone}</b></div><div><small>DISTANCE</small><b>${(d/1000).toFixed(2)} km</b></div><div><small>BEST</small><b>${(best/1000).toFixed(2)} km</b></div><div><small>POSITION</small><b>${finalPos}/${FIELD}</b></div></div>${scoresHtml(5)}<button class="go" id="go">TRY AGAIN</button>`);$('#go').onclick=startRun}
 const DEMO_SVG=`<svg id="demoSvg" viewBox="0 0 320 178" aria-label="Animated demo: tap brake, hold brake for handbrake, gas out of the hairpin">
 <rect width="320" height="178" fill="#7bd35b"/>
 <path d="M8 98H228C271 98 271 34 228 34H8" fill="none" stroke="#1a1030" stroke-width="32" stroke-linecap="butt"/>
@@ -735,8 +745,8 @@ function demoStart(){
   let ci=0;for(let i=0;i<CAPS.length;i++)if(t>=CAPS[i][0])ci=i;if(ci!==capI){capI=ci;cap.textContent=CAPS[ci][1]}
   demoRaf=requestAnimationFrame(frame)}
  demoRaf=requestAnimationFrame(frame)}
-function showTitle(){clearEnts();const h=TOUCH?['Left thumb turns the <b>WHEEL</b>. Right thumb: <b>GAS</b> and <b>BRAKE</b>.','<b>TAP BRAKE</b> to slow down for a hairpin.','Then <b>HOLD BRAKE</b> (long press) for the <b>handbrake</b> and flick the car round.']:['<b>↑/W</b> gas · <b>↓/S</b> brake · <b>←→/A D</b> steer.','<b>TAP ↓</b> to slow down for a hairpin.','Then <b>HOLD SPACE</b> for the <b>handbrake</b> and flick the car round.'];
- card(`<div class="tg"><div class="tgh"><h2>1990s RALLY</h2><h1>HANDBRAKE <br>HERO</h1></div><div class="tgd"><div class="demo">${DEMO_SVG}</div></div><div class="tgt"><ol class="how"><li><span class="n">1</span><span>${h[0]}</span></li><li><span class="n">2</span><span>${h[1]}</span></li><li><span class="n">3</span><span>${h[2]}</span></li><li><span class="n">4</span><span><b>GAS</b> out of the corner. Beat the clock and pass all 14 rivals: you start 15th!</span></li></ol><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${best?`<p style="margin:10px 0 0">BEST ${(best/1000).toFixed(2)} km</p>`:''}</div></div>`);
+function showTitle(){clearEnts();lastScore=null;const h=TOUCH?['Left thumb turns the <b>WHEEL</b>. Right thumb: <b>GAS</b> and <b>BRAKE</b>.','<b>TAP BRAKE</b> to slow down for a hairpin.','Then <b>HOLD BRAKE</b> (long press) for the <b>handbrake</b> and flick the car round.']:['<b>↑/W</b> gas · <b>↓/S</b> brake · <b>←→/A D</b> steer.','<b>TAP ↓</b> to slow down for a hairpin.','Then <b>HOLD SPACE</b> for the <b>handbrake</b> and flick the car round.'];
+ card(`<div class="tg"><div class="tgh"><h2>1990s RALLY</h2><h1>HANDBRAKE <br>HERO</h1></div><div class="tgd"><div class="demo">${DEMO_SVG}</div></div><div class="tgt"><ol class="how"><li><span class="n">1</span><span>${h[0]}</span></li><li><span class="n">2</span><span>${h[1]}</span></li><li><span class="n">3</span><span>${h[2]}</span></li><li><span class="n">4</span><span><b>GAS</b> out of the corner. Beat the clock and pass all 14 rivals: you start 15th!</span></li></ol><button class="go" id="go">START</button><div class="keys" id="keysT"></div>${scoresHtml(5)}</div></div>`);
  $('#go').onclick=startRun;$('#keysT').innerHTML=TOUCH?'A big prompt and your co-driver tell you exactly when to brake.':'R back on road (−3 s) · Esc pause · a big prompt and your co-driver tell you when to brake';demoStart()}
 function togglePause(){if(state==='run'||state==='count'){pauseFrom=state;state='pause';card(`<h2>PAUSED</h2><h1>HOLD ON</h1><button class="go" id="go">RESUME</button><p style="margin-top:12px"><a href="#" id="qt" style="color:#2457ff">Quit to menu</a></p>`);$('#go').onclick=togglePause;$('#qt').onclick=e=>{e.preventDefault();state='title';showTitle()}}else if(state==='pause'){state=pauseFrom;hideCard()}}
 $('#bPause').onclick=togglePause;$('#bReset').onclick=()=>{if(state==='run')respawn()};
