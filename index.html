@@ -744,16 +744,16 @@ function unlockAudio(){if(Q.has('mute')||document.hidden)return;
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(silentEl)silentEl.pause();if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else{if(ac)ac.resume();if(silentEl&&MOBILE)silentEl.play().catch(()=>{})}}catch(e){}});
 function audioStart(){if(ac||Q.has('mute'))return;try{ac=new(window.AudioContext||window.webkitAudioContext)();
  // boxer-style engine: soft low-harmonic firing wave (no sawtooth buzz), uneven "lope" from a detuned pair + half-order modulation, saturated and heavily low-passed
- const re=new Float32Array(11),im=new Float32Array(11);for(let k=1;k<=10;k++)im[k]=1/Math.pow(k,1.6);const wv=ac.createPeriodicWave(re,im);
+ const re=new Float32Array(15),im=new Float32Array(15);for(let k=1;k<=14;k++)im[k]=1/Math.pow(k,1.2);const wv=ac.createPeriodicWave(re,im);
  eb=ac.createGain();eb.gain.value=.78;
  eo=ac.createOscillator();eo.setPeriodicWave(wv);eo2=ac.createOscillator();eo2.setPeriodicWave(wv);
- eo3=ac.createOscillator();eo3.type='sine';const sg=ac.createGain();sg.gain.value=.9;
+ eo3=ac.createOscillator();eo3.type='sine';const sg=ac.createGain();sg.gain.value=.55;
  elf=ac.createOscillator();elf.type='sine';elg=ac.createGain();elg.gain.value=.3;elf.connect(elg);elg.connect(eb.gain);
  const o2g=ac.createGain();o2g.gain.value=.8;eo.connect(eb);eo2.connect(o2g);o2g.connect(eb);eo3.connect(sg);
  const sum=ac.createGain();eb.connect(sum);sg.connect(sum);
  const sh=ac.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;cv[i]=Math.tanh(x*2.6)}sh.curve=cv;sh.oversample='2x';
  ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=500;ef.Q.value=.7;
- const lp2=ac.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=1400;lp2.Q.value=.5;
+ const lp2=ac.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=2100;lp2.Q.value=.5;
  const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=28;
  eg=ac.createGain();eg.gain.value=0;
  sum.connect(sh);sh.connect(ef);ef.connect(lp2);lp2.connect(hp);hp.connect(eg);
@@ -785,8 +785,8 @@ function musicUpdate(run){if(!ac)return;
  mg.gain.setTargetAtTime(run?1:0,ac.currentTime,.25)}
 function audioUpdate(){if(!ac)return;const run=state==='run'||state==='count',v=Math.abs(car.vf),gears=[0,15,27,39,52,70];let gi=0;while(gi<5&&v>gears[gi+1])gi++;const rpm=clamp((v-gears[gi])/(gears[gi+1]-gears[gi]),0,1);
  musicUpdate(run);
- {const T=ac.currentTime,f=34+rpm*62+gi*3.5+car.thr*7,k=.06;eo.frequency.setTargetAtTime(f,T,k);eo2.frequency.setTargetAtTime(f*1.014,T,k);eo3.frequency.setTargetAtTime(f*.5,T,k);elf.frequency.setTargetAtTime(f*.5,T,k);
-  ef.frequency.setTargetAtTime(330+car.thr*620+rpm*330,T,.05);eg.gain.setTargetAtTime(run?.075+.085*car.thr:0,T,.04);rf.frequency.setTargetAtTime(140+rpm*140+car.thr*120,T,.05);rg.gain.setTargetAtTime(run&&v>.5?.05+.11*car.thr:run?.03:0,T,.05);
+ {const T=ac.currentTime,f=42+rpm*80+gi*4+car.thr*14,k=.06;eo.frequency.setTargetAtTime(f,T,k);eo2.frequency.setTargetAtTime(f*1.014,T,k);eo3.frequency.setTargetAtTime(f*.5,T,k);elf.frequency.setTargetAtTime(f*.5,T,k);
+  ef.frequency.setTargetAtTime(430+car.thr*780+rpm*380,T,.05);eg.gain.setTargetAtTime(run?.075+.085*car.thr:0,T,.04);rf.frequency.setTargetAtTime(140+rpm*140+car.thr*120,T,.05);rg.gain.setTargetAtTime(run&&v>.5?.05+.11*car.thr:run?.03:0,T,.05);
   // anti-lag: lifting off at speed -> bang on lift, then pops and crackle that thin out over ~2.5 s
   const lift=run&&state==='run'&&v>22&&car.thr<.2;
   if(lift){if(liftT===0&&wasThr>.5){popSnd(true);nextPop=T+.08}liftT+=1/60;if(liftT<2.6&&T>=nextPop){popSnd(false);nextPop=T+.035+Math.random()*(.08+liftT*.07)}}else liftT=0;
