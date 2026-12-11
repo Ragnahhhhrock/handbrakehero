@@ -457,9 +457,9 @@ function buildChunk(ci){
     pb.add(T.box,MX(lx,yy-.3,lz,.7,7.2,.7,-R.th[i]),(g?YEL:WHITE));pb.add(T.box,MX(rx,yy-.3,rz,.7,7.2,.7,-R.th[i]),(g?YEL:WHITE));
     pb.add(T.box,MX(R.x[i],yy+6.3,R.z[i],2*hwp+.8,1.5,.7,-R.th[i]),(g?YEL:WHITE));
     pb.add(T.box,MX(R.x[i],yy+7.8,R.z[i],2*hwp+.8,.35,.5,-R.th[i]),INK);
-    const lab=g?'CHECKPOINT '+g:'START',bw=2*hwp-.6,bh=1.3,bt=gateTex(lab,bw/bh);
+    const lab=g?'CHECKPOINT '+g:'START',bw=2*hwp+.8,bh=1.5,bt=gateTex(lab,bw/bh);
     for(const fs of[-1,1]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),new THREE.MeshBasicMaterial({map:bt,side:THREE.FrontSide}));
-     pl.position.set(R.x[i]-ox+Math.sin(R.th[i])*.42*fs,yy+6.3,R.z[i]-oz-Math.cos(R.th[i])*.42*fs);pl.rotation.y=-R.th[i]+(fs>0?Math.PI:0);extra.push(pl)}}}
+     pl.position.set(R.x[i]-ox+Math.sin(R.th[i])*.38*fs,yy+6.3,R.z[i]-oz-Math.cos(R.th[i])*.38*fs);pl.rotation.y=-R.th[i]+(fs>0?Math.PI:0);extra.push(pl)}}}
   // scenery
   for(const sd of[-1,1]){let kin=0;for(let j=i-10;j<=i+10;j++)kin=Math.max(kin,(R.k[j]||0)*sd);const need=kin>.004?30:CLEAR+7; // inside of a bend a prop sits in front of the road ahead, so keep it far back
    let n=th.dens;while(n>0){if(rr()<Math.min(1,n)){const lat=sd*(11+rr()*rr()*36),f=rr()*SEG,mt=R.th[i];const x=R.x[i]+Math.sin(mt)*f+Math.cos(mt)*lat,z=R.z[i]-Math.cos(mt)*f+Math.sin(mt)*lat;ground(x,z);
